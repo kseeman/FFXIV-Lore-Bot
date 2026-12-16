@@ -12,6 +12,7 @@ DEFAULT_OUT = Path("dist")
 DEFAULT_INDEX = Path(".cache/index")
 DEFAULT_QUESTIONS = Path("eval/questions.jsonl")
 DEFAULT_REPORTS = Path(".cache/eval")
+DEFAULT_PAIRS = Path(".cache/qa/pairs.jsonl")
 
 
 def positive_int(value: str) -> int:
@@ -48,6 +49,15 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--show-context", action="store_true", help="print retrieved passages")
     ask.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ask.add_argument("--index", type=Path, default=DEFAULT_INDEX)
+
+    qa = commands.add_parser(
+        "qa", help="write question/answer training pairs with the local model")
+    qa.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    qa.add_argument("--pairs", type=Path, default=DEFAULT_PAIRS)
+    qa.add_argument("--limit", type=positive_int, default=0,
+                    help="write pairs for only this many passages (default: all)")
+    qa.add_argument("--seed", type=int, default=0,
+                    help="shuffle seed choosing which passages come first")
 
     evaluate = commands.add_parser("eval", help="score answers with and without retrieval")
     evaluate.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
@@ -122,6 +132,22 @@ def main(argv: list[str] | None = None) -> int:
             print("\nSources:")
             for n, (chunk, _) in enumerate(answer.passages, 1):
                 print(f"  [{n}] {chunk.title} ({chunk.source_id})")
+    elif args.command == "qa":
+        from xivlore.qa import generate
+        from xivlore.rag.ollama import OllamaError
+
+        def qa_progress(done: int, total: int) -> None:
+            print(f"\rpassages {done:,}/{total:,}", end="", file=sys.stderr, flush=True)
+
+        try:
+            stats = generate(args.out, args.pairs, limit=args.limit, seed=args.seed,
+                             progress=qa_progress)
+        except (FileNotFoundError, OllamaError) as e:
+            print(f"\nerror: {e}", file=sys.stderr)
+            return 1
+        print(f"\n{stats['passages']:,} passages: {stats['pairs']:,} pairs"
+              f" ({stats['failures']:,} unparsed, {stats['skipped']:,} already done)")
+        print(f"wrote {args.pairs}")
     elif args.command == "eval":
         from datetime import datetime
 

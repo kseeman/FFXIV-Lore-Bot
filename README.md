@@ -80,6 +80,21 @@ model answers at temperature 0, so repeated runs score the same. The index
 and reports quote game text, so both stay under `.cache/`. The questions file
 is committed, so it holds only questions and short answers, not quoted text.
 
+## Training pairs (`xivlore qa`)
+
+`xivlore qa` has the local model write question/answer pairs from the corpus,
+as training data for fine-tuning:
+
+```sh
+uv run xivlore qa --limit 10000      # a seeded sample; omit for all ~71k passages
+```
+
+One JSONL record per passage lands in `.cache/qa/pairs.jsonl`, keeping the
+passage's ids so every training example can be traced to its source (and eval
+questions can later be split into trained-on versus held out). Runs resume:
+recorded passages are skipped, so an interrupted run continues where it left
+off. The pairs quote game text, so the file stays under `.cache/`.
+
 ## Tests
 
 ```sh
