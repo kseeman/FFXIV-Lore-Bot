@@ -67,6 +67,24 @@ A fine-tuned model (see `train/`) joins the deployment with
   served index is stale relative to the build.
 - **New code**: `git pull`, `uv sync`, restart the service.
 
+## Demoing on a Mac
+
+The same stack runs self-contained on an Apple Silicon Mac (Metal), which
+makes a laptop demo independent of the machine at home. With
+[Homebrew](https://brew.sh): `brew install uv ollama`, then follow the
+bring-up above, using the `pull` route for the corpus and `gemma4:e4b-it-qat`
+as the chat model — on 16 GB of unified memory, prefer the E4B models and
+leave the 12B alone. A terminal `uv run xivlore serve` is all a demo needs;
+skip the systemd step (that's Linux-only).
+
+The fine-tuned model travels the same private-repo channel as the corpus:
+
+```sh
+uv run hf download Vauldamir/xivlore-e4b --local-dir xivlore-e4b
+ollama create xivlore-e4b -f xivlore-e4b/Modelfile
+uv run xivlore serve --chat-model xivlore-e4b
+```
+
 ## Remote access
 
 The server binds `127.0.0.1` on purpose and has no authentication or rate
