@@ -13,6 +13,7 @@ DEFAULT_INDEX = Path(".cache/index")
 DEFAULT_QUESTIONS = Path("eval/questions.jsonl")
 DEFAULT_REPORTS = Path(".cache/eval")
 DEFAULT_PAIRS = Path(".cache/qa/pairs.jsonl")
+DEFAULT_SFT = Path(".cache/sft")
 
 
 def positive_int(value: str) -> int:
@@ -66,6 +67,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="write pairs for only this many passages (default: all)")
     qa.add_argument("--seed", type=int, default=0,
                     help="shuffle seed choosing which passages come first")
+
+    sft = commands.add_parser(
+        "sft", help="format qa pairs as chat-style fine-tuning data")
+    sft.add_argument("--pairs", type=Path, default=DEFAULT_PAIRS)
+    sft.add_argument("--sft", type=Path, default=DEFAULT_SFT)
+    sft.add_argument("--holdout", type=float, default=0.1,
+                     help="fraction of passages held out of training (default: 0.1)")
+    sft.add_argument("--seed", type=int, default=0,
+                     help="shuffle seed choosing which passages are held out")
 
     evaluate = commands.add_parser("eval", help="score answers with and without retrieval")
     evaluate.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
@@ -167,6 +177,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n{stats['passages']:,} passages: {stats['pairs']:,} pairs"
               f" ({stats['failures']:,} unparsed, {stats['skipped']:,} already done)")
         print(f"wrote {args.pairs}")
+    elif args.command == "sft":
+        from xivlore.sft import format_pairs
+
+        try:
+            counts = format_pairs(args.pairs, args.sft, holdout=args.holdout,
+                                  seed=args.seed)
+        except (FileNotFoundError, ValueError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        print(f"train {counts['train_pairs']:,} pairs from {counts['train_chunks']:,}"
+              f" passages, holdout {counts['holdout_pairs']:,} pairs from"
+              f" {counts['holdout_chunks']:,} passages"
+              f" ({counts['dropped']:,} vague pairs dropped)")
+        print(f"wrote {args.sft}/train.jsonl and {args.sft}/holdout.jsonl")
     elif args.command == "eval":
         from datetime import datetime
 
