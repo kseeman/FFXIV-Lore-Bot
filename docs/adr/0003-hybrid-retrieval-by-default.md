@@ -1,4 +1,4 @@
-# 0004 — Default to hybrid retrieval fused with reciprocal rank
+# 0003 — Default to hybrid retrieval fused with reciprocal rank
 
 Date: 2026-12 (modes added 2026-10) · Status: accepted
 

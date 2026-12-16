@@ -1,4 +1,4 @@
-# 0007 — Format training data to match inference and split it by passage
+# 0006 — Format training data to match inference and split it by passage
 
 Date: 2026-12 · Status: accepted
 

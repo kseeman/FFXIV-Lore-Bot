@@ -1,4 +1,4 @@
-# 0005 — Grade the eval by substring matching at temperature 0
+# 0004 — Grade the eval by substring matching at temperature 0
 
 Date: 2026-10, strengthened 2026-12 · Status: accepted
 

@@ -1,4 +1,4 @@
-# 0003 — Search embeddings by brute force instead of a vector database
+# 0002 — Search embeddings by brute force instead of a vector database
 
 Date: 2026-10 · Status: accepted
 
@@ -25,7 +25,7 @@ and API request goes through it.
 The index is a numpy matrix memory-mapped from disk plus a JSON sidecar of
 chunk metadata. A query is one normalized dot product over all 71k rows —
 single-digit milliseconds, far below the chat model's seconds. Keyword search
-(for [0004](0004-hybrid-retrieval-by-default.md)) uses SQLite FTS5/BM25, also
+(for [0003](0003-hybrid-retrieval-by-default.md)) uses SQLite FTS5/BM25, also
 serverless, in the same index directory.
 
 ## Consequences

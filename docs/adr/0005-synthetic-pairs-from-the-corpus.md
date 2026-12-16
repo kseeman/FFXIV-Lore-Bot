@@ -1,4 +1,4 @@
-# 0006 — Generate training pairs from the corpus with the local model
+# 0005 — Generate training pairs from the corpus with the local model
 
 Date: 2026-12 · Status: accepted
 
@@ -13,8 +13,7 @@ already holds (which must stay out of training anyway).
 - **Scrape community wikis.** More interpretive text, but different licensing,
   different voice, and no traceability from a pair back to a canonical source.
 - **Generate with a hosted frontier model.** Better questions, but ships the
-  corpus to a third party ([0002](0002-keep-derived-game-text-private.md)) and
-  costs per token at 71k-passage scale.
+  corpus to a third party and costs per token at 71k-passage scale.
 - **Self-instruct with the local chat model (chosen).** The 12B reads one
   retrieval chunk at a time and writes 1–3 grounded pairs as JSON.
 
@@ -38,4 +37,4 @@ Training data is free, private, and traceable to its source passage. Its
 quality is bounded by the 12B's reading of one chunk at a time: questions skew
 easy and extractive, every answer is confident — no refusal examples exist —
 which the four-way eval later exposed as a real cost
-([0008](0008-qlora-on-gemma-4-e4b.md)).
+([0007](0007-qlora-on-gemma-4-e4b.md)).

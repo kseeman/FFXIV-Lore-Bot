@@ -1,4 +1,4 @@
-# 0008 — Fine-tune Gemma 4 E4B with QLoRA in a separate environment
+# 0007 — Fine-tune Gemma 4 E4B with QLoRA in a separate environment
 
 Date: 2026-12 · Status: accepted
 
@@ -42,5 +42,5 @@ The four-way result (bare/RAG × base/tuned: 3→8 and 72→66 of 97) is clean
 because every arm shares the base model. Fine-tuning tripled bare recall but
 cost RAG points, most visibly collapsing "not in the game" refusals 4/4 → 1/4 —
 traceable to the all-confident training data of
-[0006](0006-synthetic-pairs-from-the-corpus.md). The obvious follow-up, mixing
+[0005](0005-synthetic-pairs-from-the-corpus.md). The obvious follow-up, mixing
 refusal examples into training, has a record waiting when it happens.

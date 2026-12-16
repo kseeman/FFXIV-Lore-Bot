@@ -1,4 +1,4 @@
-# 0009 — Serve over FastAPI with documented sampling, bound to localhost
+# 0008 — Serve over FastAPI with documented sampling, bound to localhost
 
 Date: 2026-12 · Status: accepted
 
@@ -23,7 +23,7 @@ noticeably stilted for prose answers; high temperature trades away factual
 precision, which is the product. The API defaults to **0.2** — low variance
 suited to grounded factual answers — and documents the reasoning in the module
 docstring and README. Requests may override it per call; the eval keeps its
-own temperature 0 ([0005](0005-substring-graded-eval.md)) so scores stay
+own temperature 0 ([0004](0004-substring-graded-eval.md)) so scores stay
 deterministic.
 
 ## Decision
@@ -32,8 +32,8 @@ deterministic.
 temperature) returning the answer plus cited sources with scores; `GET
 /health` reporting index size, staleness, and models. The index loads once at
 startup; each request embeds only the question and unloads the embedder. The
-server binds 127.0.0.1 by default because the corpus is not licensed for
-public serving ([0002](0002-keep-derived-game-text-private.md)).
+server binds 127.0.0.1 by default: it is a single-user service, and exposing
+it wider is a deliberate act (`--host`), not a default.
 
 ## Consequences
 

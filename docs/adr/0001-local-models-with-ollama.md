@@ -6,9 +6,8 @@ Date: 2026-10 · Status: accepted
 
 The system needs an embedding model for retrieval and a chat model for
 answering, generating training data, and being fine-tuned. Available hardware
-is one consumer GPU (RTX 3080 Ti, 12 GB VRAM). The corpus is copyrighted game
-text (see [0002](0002-keep-derived-game-text-private.md)), which means every
-token of it that leaves the machine is a liability.
+is one consumer GPU (RTX 3080 Ti, 12 GB VRAM), and the project keeps its
+corpus and everything derived from it on that machine.
 
 ## Options considered
 
@@ -36,7 +35,7 @@ hold the GPU.
 Game text never leaves the machine, inference is free, and the fine-tuned
 model plugs into the same interface as the base one. The cost is model
 quality: a 12 GB card caps us at small models, which made retrieval quality
-(ADR [0004](0004-hybrid-retrieval-by-default.md)) and grounding the central
+(ADR [0003](0003-hybrid-retrieval-by-default.md)) and grounding the central
 engineering problems. VRAM is a recurring constraint: embedder unloading,
 QAT quantization, and training-time layer offload
-([0008](0008-qlora-on-gemma-4-e4b.md)) all exist because of it.
+([0007](0007-qlora-on-gemma-4-e4b.md)) all exist because of it.
