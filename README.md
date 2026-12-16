@@ -30,6 +30,11 @@ uv run xivlore push <user>/ffxiv-lore
 `fetch --ref <commit>` pins an upstream commit. Every build records the
 upstream commit and game patch in `dist/manifest.json` and in the dataset card.
 
+On a machine that should not (or cannot) rebuild — a deployment host, for
+example — `xivlore pull <user>/ffxiv-lore` downloads a pushed build into
+`dist/` instead; `xivlore index` works on the result either way, so Hugging
+Face is the only channel a build ever travels through.
+
 Then, from any project:
 
 ```python

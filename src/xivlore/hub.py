@@ -1,9 +1,14 @@
-"""Publish a built corpus to a private Hugging Face dataset repository."""
+"""Move a built corpus to and from a private Hugging Face dataset repository.
+
+``push`` uploads a build; ``pull`` downloads one onto a machine that cannot or
+should not rebuild it — the only transfer channel the project uses, so no
+artifact ever moves between machines directly.
+"""
 
 import json
 from pathlib import Path
 
-from huggingface_hub import HfApi
+from huggingface_hub import HfApi, snapshot_download
 
 from xivlore import card
 
@@ -42,3 +47,13 @@ def push(out_dir: Path, repo_id: str) -> str:
         delete_patterns=["*.parquet"],
     )
     return commit.commit_url
+
+
+def pull(out_dir: Path, repo_id: str) -> dict:
+    """Download ``repo_id`` into ``out_dir``; return the build's manifest.
+
+    The counterpart of ``push`` for a machine that pulls the corpus instead of
+    rebuilding it (``xivlore index`` works on the result either way).
+    """
+    snapshot_download(repo_id, repo_type="dataset", local_dir=out_dir)
+    return json.loads((out_dir / "manifest.json").read_text())
