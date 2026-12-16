@@ -26,7 +26,7 @@
 {"id": "yotsuyu-doma", "category": "main story", "question": "Who governed Doma for the Empire as acting viceroy?", "answer": "Yotsuyu.", "must_mention": ["Yotsuyu"], "source_title": "VoiceMan_04200", "expansion": "sb"}
 {"id": "lyse-yda", "category": "main story", "question": "How is Lyse related to Yda?", "answer": "Yda was Lyse's sister.", "must_mention": ["sister"], "source_title": "VoiceMan_04005", "expansion": "sb"}
 {"id": "vauthry-eulmore", "category": "main story", "question": "Who rules Eulmore?", "answer": "Lord Vauthry.", "must_mention": ["Vauthry"], "expansion": "shb"}
-{"id": "fandaniel-amon", "category": "main story", "question": "Who was the Ascian Fandaniel really?", "answer": "Amon, the ancient technologist.", "must_mention": [["Amon ", "Amon,", "Amon."]], "source_title": ["Gateway of the Gods", "Delve into Myth"], "expansion": "ew"}
+{"id": "fandaniel-amon", "category": "main story", "question": "Who was the Ascian Fandaniel really?", "answer": "Amon, the ancient technologist.", "must_mention": [["Amon ", "Amon,", "Amon.", "Amon'"]], "source_title": ["Gateway of the Gods", "Delve into Myth"], "expansion": "ew"}
 {"id": "zoraal-son", "category": "main story", "question": "Which of the Dawnservant's children is his son by blood?", "answer": "Zoraal Ja.", "must_mention": ["Zoraal"], "source_title": "VoiceMan_07003", "expansion": "dt"}
 {"id": "tataru-coffers", "category": "main story", "question": "Who keeps the Scions' purse strings?", "answer": "Tataru.", "must_mention": ["Tataru"], "expansion": "arr"}
 {"id": "solution-nine", "category": "main story", "question": "What is the city of the Alexandrians called?", "answer": "Solution Nine.", "must_mention": ["Solution Nine"], "expansion": "dt"}
@@ -52,7 +52,7 @@
 {"id": "lahabrea-host", "question": "Whose body did the Ascian Lahabrea possess?", "answer": "Thancred's.", "must_mention": ["Thancred"], "category": "main story", "expansion": "arr"}
 {"id": "scions-antecedent", "question": "Who was the Antecedent of the Scions of the Seventh Dawn?", "answer": "Minfilia Warde.", "must_mention": ["Minfilia"], "category": "main story", "expansion": "arr"}
 {"id": "ultima-weapon-legatus", "question": "Which Garlean legatus wielded the Ultima Weapon against Eorzea?", "answer": "Gaius van Baelsar, the Black Wolf.", "must_mention": ["Gaius"], "category": "main story", "expansion": "arr"}
-{"id": "xande", "question": "Which Allagan emperor made a pact with the Cloud of Darkness?", "answer": "Xande.", "must_mention": ["Xande"], "category": "side content", "expansion": "arr"}
+{"id": "xande", "question": "Which Allagan emperor made a pact with the Cloud of Darkness?", "answer": "Xande.", "must_mention": [["Xande ", "Xande,", "Xande.", "Xande'"]], "category": "side content", "expansion": "arr"}
 {"id": "titan-kobolds", "question": "Which beast tribe summons Titan?", "answer": "The kobolds.", "must_mention": ["kobold"], "category": "main story", "expansion": "arr"}
 {"id": "dalamud-bahamut", "question": "Which primal burst from Dalamud at the Battle of Carteneau?", "answer": "Bahamut, bringing the Seventh Umbral Calamity.", "must_mention": ["Bahamut"], "category": "main story", "expansion": "arr"}
 {"id": "waking-sands", "question": "Where are the Waking Sands located?", "answer": "Vesper Bay, in Western Thanalan.", "must_mention": [["Vesper Bay", "Thanalan"]], "category": "main story", "expansion": "arr"}

@@ -40,6 +40,8 @@ def test_committed_questions_are_tagged_and_unique():
         assert q.category in CATEGORIES, f"{q.id}: bad category {q.category!r}"
         assert q.expansion in EXPANSIONS, f"{q.id}: bad expansion {q.expansion!r}"
         assert q.must_mention, f"{q.id}: no must_mention"
+        # An empty group would make the question silently unpassable.
+        assert all(q.must_mention), f"{q.id}: empty must_mention group"
 
 
 def test_committed_questions_do_not_give_themselves_away():
@@ -49,6 +51,9 @@ def test_committed_questions_do_not_give_themselves_away():
         for group in q.must_mention:
             echoed = [k for k in group if k.lower() in question]
             assert not echoed, f"{q.id}: {echoed} appear in the question itself"
+        # A must_not keyword in the question would fail answers that restate it.
+        echoed = [k for k in q.must_not_mention if k.lower() in question]
+        assert not echoed, f"{q.id}: forbidden {echoed} appear in the question"
 
 
 def test_passes_needs_every_group_ignoring_case():
