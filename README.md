@@ -114,6 +114,27 @@ questions can later be split into trained-on versus held out). Runs resume:
 recorded passages are skipped, so an interrupted run continues where it left
 off. The pairs quote game text, so the file stays under `.cache/`.
 
+## Fine-tuning data (`xivlore sft`)
+
+`xivlore sft` turns the generated pairs into chat-format JSONL that supervised
+fine-tuning trainers (TRL, axolotl, unsloth) accept directly:
+
+```sh
+uv run xivlore sft                   # --holdout 0.1 --seed 0 by default
+```
+
+Each pair becomes a `messages` list of system, user, and assistant turns, with
+the same system prompt the no-retrieval path uses at inference. Pairs that
+refer vaguely to "this passage" or "the speaker" are dropped — they make no
+sense without the passage in front of the model.
+
+The examples are split into `.cache/sft/train.jsonl` and `holdout.jsonl` **by
+passage**, not by pair: all pairs from one passage land on the same side, and
+every example keeps its `chunk_id`. That makes the holdout honest (the model
+cannot see a held-out passage through a sibling pair) and lets eval results be
+split into trained-on versus held-out sources afterwards. Like the pairs, the
+files quote game text and stay under `.cache/`.
+
 ## Tests
 
 ```sh
