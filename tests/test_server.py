@@ -65,10 +65,11 @@ def test_ask_maps_ollama_failure_to_503(dist_dir, tmp_path):
     assert "Ollama" in response.json()["detail"]
 
 
-def test_root_redirects_to_the_docs(client):
-    response = client.get("/", follow_redirects=False)
-    assert response.status_code == 307
-    assert response.headers["location"] == "/docs"
+def test_root_serves_the_chat_page(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert "XIVLORE" in response.text and "/ask" in response.text
 
 
 def test_health_reports_the_index(client):
