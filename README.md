@@ -80,6 +80,25 @@ model answers at temperature 0, so repeated runs score the same. The index
 and reports quote game text, so both stay under `.cache/`. The questions file
 is committed, so it holds only questions and short answers, not quoted text.
 
+## Serving answers (`xivlore serve`)
+
+`xivlore serve` puts the same pipeline behind an HTTP API, with interactive
+OpenAPI docs at `/docs`:
+
+```sh
+uv run xivlore serve                 # http://127.0.0.1:8000
+curl -s localhost:8000/ask -H 'Content-Type: application/json' \
+  -d '{"question": "Who leads the Crystarium?"}'
+```
+
+`POST /ask` takes `question` plus optional `k`, `search`, `rag` (false asks
+the model alone), and `temperature`; it returns the answer with the cited
+passages. Answers sample at temperature 0.2 by default: low variance suits
+grounded factual answers, while the eval keeps temperature 0 so its runs are
+reproducible. `GET /health` reports the loaded index. The server binds to
+localhost by default; the game text it serves is not licensed for public
+hosting.
+
 ## Training pairs (`xivlore qa`)
 
 `xivlore qa` has the local model write question/answer pairs from the corpus,

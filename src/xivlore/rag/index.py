@@ -124,7 +124,10 @@ class Index:
         # Indexes built before keyword search get one here; it takes seconds.
         if not (index_dir / "keywords.sqlite").exists():
             build_keyword_index(index_dir, self.chunks)
-        self.keywords = sqlite3.connect(index_dir / "keywords.sqlite")
+        # Read-only, and the server queries from worker threads; the sqlite3
+        # module serializes access, so sharing across threads is safe.
+        self.keywords = sqlite3.connect(index_dir / "keywords.sqlite",
+                                        check_same_thread=False)
 
     def is_stale(self, dist_dir: Path) -> bool:
         """True if ``dist_dir`` or the embedding model changed since indexing."""

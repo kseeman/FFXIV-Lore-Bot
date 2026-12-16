@@ -5,16 +5,21 @@ description = "Compile a Final Fantasy XIV lore corpus and publish it as a Huggi
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.168.1",
     "huggingface-hub>=2.2",
     "numpy>=2",
     "pyarrow>=21",
+    "uvicorn>=0.57.0",
 ]
 
 [project.scripts]
 xivlore = "xivlore.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=8",
+]
 
 [build-system]
 requires = ["hatchling"]
