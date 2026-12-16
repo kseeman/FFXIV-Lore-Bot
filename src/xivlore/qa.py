@@ -29,7 +29,9 @@ SYSTEM = """\
 You write question/answer pairs for training a Final Fantasy XIV lore assistant, \
 from one passage of game text at a time. Write one to three pairs. Each question \
 must stand alone: name the people, places, and things it asks about, and never \
-refer to "this passage", "the quest", or "the text". Each answer must be fully \
+refer to "this passage", "the quest", "the text", "the speaker", or "the \
+narrator". When the passage names nobody, ask about the named things instead. \
+Each answer must be fully \
 supported by the passage, in one to three sentences of your own words. Reply \
 with only a JSON array like [{"q": "...", "a": "..."}]."""
 
