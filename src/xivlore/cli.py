@@ -50,6 +50,14 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ask.add_argument("--index", type=Path, default=DEFAULT_INDEX)
 
+    serve = commands.add_parser("serve", help="serve lore answers over HTTP")
+    serve.add_argument("--host", default="127.0.0.1",
+                       help="bind address (default local-only: the text is not"
+                            " licensed for public serving)")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    serve.add_argument("--index", type=Path, default=DEFAULT_INDEX)
+
     qa = commands.add_parser(
         "qa", help="write question/answer training pairs with the local model")
     qa.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -132,6 +140,17 @@ def main(argv: list[str] | None = None) -> int:
             print("\nSources:")
             for n, (chunk, _) in enumerate(answer.passages, 1):
                 print(f"  [{n}] {chunk.title} ({chunk.source_id})")
+    elif args.command == "serve":
+        import uvicorn
+
+        from xivlore.server import create_app
+
+        try:
+            app = create_app(args.index, args.out)
+        except FileNotFoundError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        uvicorn.run(app, host=args.host, port=args.port)
     elif args.command == "qa":
         from xivlore.qa import generate
         from xivlore.rag.ollama import OllamaError
