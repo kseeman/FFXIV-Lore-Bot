@@ -52,6 +52,11 @@ logout.
    loginctl enable-linger $USER
    ```
 
+   For an on-demand service instead of an always-on one — a desktop that
+   shares its GPU with other work, say — skip the `enable` and `linger`
+   lines and switch it with `systemctl --user start xivlore` /
+   `... stop xivlore`.
+
 6. **Verify**: `curl -s localhost:8000/health` reports the index size and
    models; `http://localhost:8000` lands on the interactive API docs, where
    every endpoint can be exercised from the browser.
