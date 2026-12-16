@@ -92,8 +92,8 @@ def _strings(value: str | list[str]) -> tuple[str, ...]:
     return (value,) if isinstance(value, str) else tuple(value)
 
 
-def greedy_chat(messages: list[dict]) -> str:
-    return ollama.chat(messages, temperature=0)
+def greedy_chat(messages: list[dict], model: str = ollama.CHAT_MODEL) -> str:
+    return ollama.chat(messages, model=model, temperature=0)
 
 
 def run(

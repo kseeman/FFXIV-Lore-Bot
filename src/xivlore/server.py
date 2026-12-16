@@ -12,6 +12,7 @@ embeds only the question, and the embedder is unloaded afterwards so the chat
 model keeps the GPU.
 """
 
+from functools import partial
 from pathlib import Path
 from typing import Literal
 
@@ -52,10 +53,13 @@ class AskResponse(BaseModel):
 def create_app(
     index_dir: Path = DEFAULT_INDEX,
     dist_dir: Path = DEFAULT_OUT,
-    chat=ollama.chat,
+    chat=None,
     embed: Embed = ollama.embed_and_unload,
+    chat_model: str = ollama.CHAT_MODEL,
 ) -> FastAPI:
     """The API over the index in ``index_dir``; raises if there is none."""
+    if chat is None:
+        chat = partial(ollama.chat, model=chat_model)
     index = Index(index_dir)
     stale = (dist_dir / "manifest.json").exists() and index.is_stale(dist_dir)
     app = FastAPI(
@@ -69,7 +73,7 @@ def create_app(
         return {"status": "stale index; run `xivlore index`" if stale else "ok",
                 "chunks": index.meta["chunks"],
                 "embed_model": index.meta["embed_model"],
-                "chat_model": ollama.CHAT_MODEL,
+                "chat_model": chat_model,
                 "indexed_at": index.meta["built_at"]}
 
     @app.post("/ask")

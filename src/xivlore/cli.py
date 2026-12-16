@@ -2,9 +2,11 @@
 
 import argparse
 import sys
+from functools import partial
 from pathlib import Path
 
 from xivlore.rag import DEFAULT_SEARCH, SEARCH_MODES
+from xivlore.rag.ollama import CHAT_MODEL
 from xivlore.sources.datamining import snapshot
 
 DEFAULT_CACHE = Path(".cache/ffxiv-datamining")
@@ -50,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--show-context", action="store_true", help="print retrieved passages")
     ask.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ask.add_argument("--index", type=Path, default=DEFAULT_INDEX)
+    ask.add_argument("--chat-model", default=CHAT_MODEL,
+                     help="Ollama model that answers (e.g. a fine-tuned one)")
 
     serve = commands.add_parser("serve", help="serve lore answers over HTTP")
     serve.add_argument("--host", default="127.0.0.1",
@@ -58,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--out", type=Path, default=DEFAULT_OUT)
     serve.add_argument("--index", type=Path, default=DEFAULT_INDEX)
+    serve.add_argument("--chat-model", default=CHAT_MODEL,
+                       help="Ollama model that answers (e.g. a fine-tuned one)")
 
     qa = commands.add_parser(
         "qa", help="write question/answer training pairs with the local model")
@@ -83,6 +89,8 @@ def main(argv: list[str] | None = None) -> int:
     evaluate.add_argument("--search", choices=SEARCH_MODES, default=DEFAULT_SEARCH)
     evaluate.add_argument("--index", type=Path, default=DEFAULT_INDEX)
     evaluate.add_argument("--reports", type=Path, default=DEFAULT_REPORTS)
+    evaluate.add_argument("--chat-model", default=CHAT_MODEL,
+                          help="Ollama model that answers (e.g. a fine-tuned one)")
 
     args = parser.parse_args(argv)
     if args.command == "fetch":
@@ -122,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(f"\nindexed {meta['chunks']:,} passages into {args.index}/")
     elif args.command == "ask":
+        from xivlore.rag import ollama
         from xivlore.rag.answer import ask as run_ask
         from xivlore.rag.index import Index
         from xivlore.rag.ollama import OllamaError
@@ -138,7 +147,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"warning: {args.out}/ or the embedding model changed since indexing;"
                       " run `xivlore index`", file=sys.stderr)
         try:
-            answer = run_ask(args.question, index, k=args.k, search=args.search)
+            answer = run_ask(args.question, index, k=args.k, search=args.search,
+                             chat=partial(ollama.chat, model=args.chat_model))
         except OllamaError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
@@ -156,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         from xivlore.server import create_app
 
         try:
-            app = create_app(args.index, args.out)
+            app = create_app(args.index, args.out, chat_model=args.chat_model)
         except FileNotFoundError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
@@ -201,7 +211,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             index = Index(args.index)
             results = ev.run(ev.load_questions(args.questions), index, k=args.k,
-                             search=args.search)
+                             search=args.search,
+                             chat=partial(ev.greedy_chat, model=args.chat_model))
         except (FileNotFoundError, OllamaError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
@@ -211,7 +222,8 @@ def main(argv: list[str] | None = None) -> int:
         print(ev.summary(results))
         # Reports quote game text, so they stay under .cache/ with the index.
         args.reports.mkdir(parents=True, exist_ok=True)
-        path = args.reports / f"{datetime.now():%Y%m%d-%H%M%S}-{args.search}.md"
+        model_slug = args.chat_model.replace("/", "-").replace(":", "-")
+        path = args.reports / f"{datetime.now():%Y%m%d-%H%M%S}-{args.search}-{model_slug}.md"
         path.write_text(ev.report(results))
         print(f"wrote {path}")
     return 0
