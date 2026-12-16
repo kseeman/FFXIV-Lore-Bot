@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xivlore</title>
+<style>
+  :root {
+    --bg: #14161d; --panel: #1d2029; --edge: #31364a;
+    --text: #d8dae3; --dim: #8b90a3; --gold: #c8a75e; --blue: #7aa2f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 system-ui, sans-serif;
+    display: flex; flex-direction: column; min-height: 100vh;
+  }
+  header {
+    padding: 1rem 1.5rem; border-bottom: 1px solid var(--edge);
+    display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
+  }
+  header h1 { margin: 0; font-size: 1.2rem; color: var(--gold); letter-spacing: .06em; }
+  header .meta { color: var(--dim); font-size: .85rem; }
+  header a { color: var(--dim); margin-left: auto; font-size: .85rem; }
+  main { flex: 1; width: min(46rem, 100%); margin: 0 auto; padding: 1.5rem; }
+  form { display: flex; gap: .6rem; }
+  input[type=text] {
+    flex: 1; padding: .7rem .9rem; border-radius: .5rem;
+    border: 1px solid var(--edge); background: var(--panel); color: var(--text);
+    font-size: 1rem;
+  }
+  input[type=text]:focus { outline: 1px solid var(--gold); }
+  button {
+    padding: .7rem 1.2rem; border-radius: .5rem; border: none;
+    background: var(--gold); color: #14161d; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: wait; }
+  .controls {
+    display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: center;
+    margin: .8rem 0 0; color: var(--dim); font-size: .85rem;
+  }
+  .controls label { display: flex; gap: .35rem; align-items: center; cursor: pointer; }
+  .controls select, .controls input[type=number] {
+    background: var(--panel); color: var(--text); border: 1px solid var(--edge);
+    border-radius: .3rem; padding: .15rem .3rem;
+  }
+  #answer {
+    margin-top: 1.5rem; padding: 1.1rem 1.2rem; border-radius: .6rem;
+    background: var(--panel); border: 1px solid var(--edge);
+    white-space: pre-wrap; display: none;
+  }
+  #answer.ungrounded { border-color: #8c4351; }
+  #answer .badge {
+    float: right; font-size: .72rem; color: var(--dim);
+    border: 1px solid var(--edge); border-radius: .3rem; padding: .05rem .4rem;
+    margin-left: .8rem;
+  }
+  #answer .cite { color: var(--blue); font-weight: 600; }
+  #sources { margin-top: .8rem; display: none; }
+  #sources h2 { font-size: .8rem; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; }
+  #sources ol { margin: .3rem 0 0; padding-left: 1.4rem; color: var(--dim); font-size: .9rem; }
+  #sources .id { color: var(--dim); opacity: .7; font-size: .8rem; }
+  #error { margin-top: 1.5rem; color: #e0707e; display: none; }
+  .spin { color: var(--dim); margin-top: 1.5rem; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>XIVLORE</h1>
+  <span class="meta" id="meta">…</span>
+  <a href="/docs">API docs</a>
+</header>
+<main>
+  <form id="form">
+    <input type="text" id="q" maxlength="2000" required autofocus
+           placeholder="Ask about the lore — e.g. Who leads the Crystarium?">
+    <button id="go">Ask</button>
+  </form>
+  <div class="controls">
+    <label><input type="checkbox" id="rag" checked> ground in game text</label>
+    <label>search <select id="search">
+      <option>hybrid</option><option>vector</option><option>keyword</option>
+    </select></label>
+    <label>temperature <input type="number" id="temp" min="0" max="2" step="0.1" value="0.2"></label>
+  </div>
+  <div class="spin" id="spin">consulting the archives…</div>
+  <div id="error"></div>
+  <div id="answer"></div>
+  <div id="sources"><h2>Sources</h2><ol id="srclist"></ol></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+fetch('/health').then(r => r.json()).then(h => {
+  $('meta').textContent = `${h.chunks.toLocaleString()} passages · ${h.chat_model}`;
+}).catch(() => { $('meta').textContent = ''; });
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const rag = $('rag').checked;
+  for (const el of ['answer', 'sources', 'error']) $(el).style.display = 'none';
+  $('spin').style.display = 'block';
+  $('go').disabled = true;
+  try {
+    const res = await fetch('/ask', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        question: $('q').value, rag,
+        search: $('search').value, temperature: +$('temp').value,
+      }),
+    });
+    if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
+    const body = await res.json();
+    const badge = rag ? `grounded · ${body.search}` : 'no retrieval — may invent';
+    $('answer').innerHTML = `<span class="badge">${badge}</span>` +
+      esc(body.answer).replace(/\[(\d+(?:,\s*\d+)*)\]/g, '<span class="cite">[$1]</span>');
+    $('answer').className = rag ? '' : 'ungrounded';
+    $('answer').style.display = 'block';
+    if (body.sources.length) {
+      $('srclist').innerHTML = body.sources.map(s =>
+        `<li value="${s.n}">${esc(s.title)} <span class="id">${esc(s.id)}</span></li>`).join('');
+      $('sources').style.display = 'block';
+    }
+  } catch (err) {
+    $('error').textContent = err.message;
+    $('error').style.display = 'block';
+  } finally {
+    $('spin').style.display = 'none';
+    $('go').disabled = false;
+  }
+});
+</script>
+</body>
+</html>

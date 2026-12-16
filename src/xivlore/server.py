@@ -2,7 +2,8 @@
 
 ``POST /ask`` answers a question through the same path as ``xivlore ask``:
 retrieve passages, have the local model answer from them with citations. The
-interactive OpenAPI docs live at ``/docs``.
+root serves a single-file chat page over that endpoint; the interactive
+OpenAPI docs live at ``/docs``.
 
 Sampling: answers default to temperature 0.2 — low variance suits grounded,
 factual answers, while leaving the phrasing less stilted than greedy decoding.
@@ -17,7 +18,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from xivlore.cli import DEFAULT_INDEX, DEFAULT_OUT
@@ -69,10 +70,12 @@ def create_app(
         version="0.1.0",
     )
 
+    page = (Path(__file__).parent / "static" / "index.html").read_text(encoding="utf-8")
+
     @app.get("/", include_in_schema=False)
-    def root() -> RedirectResponse:
-        # The interactive docs are the human landing page.
-        return RedirectResponse("/docs")
+    def root() -> HTMLResponse:
+        # A single-file chat page over POST /ask; the API docs stay at /docs.
+        return HTMLResponse(page)
 
     @app.get("/health")
     def health() -> dict:
