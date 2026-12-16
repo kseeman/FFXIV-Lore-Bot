@@ -14,7 +14,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=%h/Repos/FFXIV-Lore-Bot
-ExecStart=%h/.local/bin/uv run xivlore serve
+ExecStart=/usr/bin/env uv run xivlore serve
 Restart=on-failure
 RestartSec=5
 
