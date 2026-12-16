@@ -10,9 +10,9 @@ An answer passes if it mentions every ``must_mention`` entry and none of the
 optional ``must_not_mention`` words, ignoring case. An entry that is a list
 passes on any one of its alternatives. Where ``source_title`` names the quest
 or item the answer comes from (or a list of them), the run also checks whether
-retrieval found it. ``category`` (what kind of thing is asked about) and
-``expansion`` (whose content teaches the answer) group the pass rates in the
-summary, so a score change can be traced to a stratum.
+retrieval found it. The optional ``category`` (what kind of source answers it)
+and ``expansion`` (whose content teaches the answer) each group pass rates in
+the summary, so a score change can be traced to a stratum.
 Keyword matching is crude, so the full answers are written to a report for
 reading through.
 
@@ -38,8 +38,8 @@ class Question:
     must_mention: tuple[tuple[str, ...], ...]
     must_not_mention: tuple[str, ...] = ()
     source_titles: tuple[str, ...] = ()
-    category: str = ""
-    expansion: str = ""
+    category: str | None = None
+    expansion: str | None = None
 
     def passes(self, text: str) -> bool:
         # Models often write the curly apostrophe; game names use the straight one.
@@ -82,8 +82,8 @@ def load_questions(path: Path) -> list[Question]:
                 must_mention=tuple(_strings(m) for m in row["must_mention"]),
                 must_not_mention=tuple(row.get("must_not_mention", ())),
                 source_titles=_strings(row.get("source_title", ())),
-                category=row.get("category", ""),
-                expansion=row.get("expansion", ""),
+                category=row.get("category"),
+                expansion=row.get("expansion"),
             ))
     return questions
 
@@ -111,9 +111,7 @@ def report(results: list[Result]) -> str:
     def mark(ok: bool | None) -> str:
         return {True: "pass", False: "FAIL", None: "n/a"}[ok]
 
-    lines = ["# Lore eval", "", summary(results), ""]
-    if strata := breakdown(results):
-        lines += ["```", strata, "```", ""]
+    lines = ["# Lore eval", "", "```", summary(results), "```", ""]
     for r in results:
         q = r.question
         lines += [
@@ -145,30 +143,18 @@ def criteria(q: Question) -> str:
     return text
 
 
-def breakdown(results: list[Result]) -> str:
-    """Pass rates grouped by question category and expansion, where tagged.
-
-    Groups appear in the order their first question does, so the questions file
-    sets the order. Untagged questions count only in the overall summary.
-    """
-    lines = []
+def summary(results: list[Result]) -> str:
+    """Overall scores, then one line per category and per expansion where tagged."""
+    lines = [_scores(results)]
     for field in ("category", "expansion"):
-        groups: dict[str, list[Result]] = {}
-        for r in results:
-            if value := getattr(r.question, field):
-                groups.setdefault(value, []).append(r)
-        if not groups:
-            continue
-        lines.append(f"by {field}:")
-        for value, rs in groups.items():
-            plain = sum(r.plain_pass for r in rs)
-            grounded = sum(r.grounded_pass for r in rs)
-            lines.append(f"  {value:<12} no retrieval {plain:>2}/{len(rs):<2}"
-                         f" with retrieval {grounded:>2}/{len(rs)}")
+        tags = dict.fromkeys(t for r in results if (t := getattr(r.question, field)))
+        for tag in tags:
+            group = [r for r in results if getattr(r.question, field) == tag]
+            lines.append(f"  {tag}: {_scores(group)}")
     return "\n".join(lines)
 
 
-def summary(results: list[Result]) -> str:
+def _scores(results: list[Result]) -> str:
     n = len(results)
     plain = sum(r.plain_pass for r in results)
     grounded = sum(r.grounded_pass for r in results)

@@ -4,11 +4,12 @@ from pathlib import Path
 from conftest import fake_embed
 
 from xivlore.rag.answer import Answer
-from xivlore.rag.evaluate import Question, Result, breakdown, load_questions, report, run
+from xivlore.rag.evaluate import Question, Result, load_questions, report, run, summary
 from xivlore.rag.index import Index, build_index
 
 QUESTIONS_FILE = Path(__file__).parent.parent / "eval" / "questions.jsonl"
-CATEGORIES = {"character", "primal", "place", "event", "faction", "concept"}
+CATEGORIES = {"main story", "side content", "descriptions", "not in the game",
+              "multi-scene"}
 EXPANSIONS = {"arr", "hw", "sb", "shb", "ew", "dt"}
 
 
@@ -19,16 +20,16 @@ def test_load_questions(tmp_path):
         + "\n\n"
         + json.dumps({"id": "b", "question": "Q?", "answer": "A.",
                       "must_mention": [["y", "z"]], "must_not_mention": ["w"],
-                      "source_title": "Gil", "category": "concept", "expansion": "arr"})
+                      "source_title": "Gil", "category": "items", "expansion": "arr"})
         + "\n"
     )
     a, b = load_questions(path)
     assert a.must_mention == (("x",),) and a.must_not_mention == ()
     assert a.source_titles == ()
-    assert a.category == "" and a.expansion == ""
     assert b.must_mention == (("y", "z"),) and b.must_not_mention == ("w",)
     assert b.source_titles == ("Gil",)
-    assert b.category == "concept" and b.expansion == "arr"
+    assert a.category is None and b.category == "items"
+    assert a.expansion is None and b.expansion == "arr"
 
 
 def test_committed_questions_are_tagged_and_unique():
@@ -73,29 +74,6 @@ def test_passes_treats_curly_apostrophe_as_straight():
     assert Question("q", "Q?", "A.", (("G'raha",),)).passes("He is G\u2019raha Tia.")
 
 
-def test_breakdown_groups_by_category_and_expansion():
-    def result(category, expansion, plain, grounded):
-        q = Question("q", "Q?", "A.", (("yes",),), category=category, expansion=expansion)
-        return Result(q, Answer("yes" if plain else "no"), Answer("yes" if grounded else "no"))
-
-    results = [
-        result("character", "arr", True, True),
-        result("character", "hw", False, True),
-        result("place", "arr", False, False),
-    ]
-    text = breakdown(results)
-    assert "by category:" in text and "by expansion:" in text
-    assert "character    no retrieval  1/2  with retrieval  2/2" in text
-    assert "place        no retrieval  0/1  with retrieval  0/1" in text
-    assert "arr          no retrieval  1/2  with retrieval  1/2" in text
-    assert "hw           no retrieval  0/1  with retrieval  1/1" in text
-
-
-def test_breakdown_is_empty_without_tags():
-    q = Question("q", "Q?", "A.", (("yes",),))
-    assert breakdown([Result(q, Answer("yes"), Answer("yes"))]) == ""
-
-
 def test_run_scores_both_modes(dist_dir, tmp_path):
     build_index(dist_dir, tmp_path / "index", embed=fake_embed)
 
@@ -125,3 +103,31 @@ def test_run_answers_at_temperature_zero(dist_dir, tmp_path, monkeypatch):
                         lambda messages, **opts: temperatures.append(opts) or "")
     run([Question("q", "Q?", "A.", ())], Index(tmp_path / "index"), embed=fake_embed)
     assert temperatures == [{"temperature": 0}, {"temperature": 0}]
+
+
+def test_summary_breaks_down_by_category():
+    def result(category, ok):
+        q = Question("q", "Q?", "A.", (("yes",),), category=category)
+        return Result(q, Answer("no"), Answer("yes" if ok else "no"))
+
+    results = [result("story", True), result("items", False), result("story", False)]
+    assert summary(results).splitlines() == [
+        "no retrieval 0/3, with retrieval 1/3",
+        "  story: no retrieval 0/2, with retrieval 1/2",
+        "  items: no retrieval 0/1, with retrieval 0/1",
+    ]
+
+
+def test_summary_breaks_down_by_expansion_too():
+    def result(category, expansion, ok):
+        q = Question("q", "Q?", "A.", (("yes",),), category=category,
+                     expansion=expansion)
+        return Result(q, Answer("no"), Answer("yes" if ok else "no"))
+
+    results = [result("story", "arr", True), result("story", "hw", False)]
+    assert summary(results).splitlines() == [
+        "no retrieval 0/2, with retrieval 1/2",
+        "  story: no retrieval 0/2, with retrieval 1/2",
+        "  arr: no retrieval 0/1, with retrieval 1/1",
+        "  hw: no retrieval 0/1, with retrieval 0/1",
+    ]
