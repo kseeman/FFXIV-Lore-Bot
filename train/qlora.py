@@ -46,6 +46,9 @@ def main() -> None:
         max_seq_length=MAX_SEQ_LENGTH,
         load_in_4bit=True,
         full_finetuning=False,
+        # The desktop holds ~2 GB of the 12 GB card; stream the layers that
+        # no longer fit from host RAM rather than failing to load.
+        offload_layers="auto",
     )
     model = FastModel.get_peft_model(
         model,
@@ -106,12 +109,13 @@ def main() -> None:
     tokenizer.save_pretrained(adapter_dir)
     print(f"adapter saved to {adapter_dir}")
 
-    gguf_dir = args.out / "gguf"
-    model.save_pretrained_gguf(str(gguf_dir), tokenizer, quantization_method="q8_0")
-    gguf = next(Path(gguf_dir).glob("*.gguf"))
-    (gguf_dir / "Modelfile").write_text(f"FROM ./{gguf.name}\n", encoding="utf-8")
+    model.save_pretrained_gguf(str(args.out / "gguf"), tokenizer,
+                               quantization_method="q8_0")
+    # unsloth writes the merged GGUF and a ready Modelfile into a directory of
+    # its own naming, so find the Modelfile instead of guessing the path.
+    modelfile = max(args.out.rglob("Modelfile"), key=lambda p: p.stat().st_mtime)
     print(f"gguf saved; register it with:\n"
-          f"  ollama create xivlore-e4b -f {gguf_dir}/Modelfile\n"
+          f"  ollama create xivlore-e4b -f {modelfile}\n"
           f"then ask with:\n"
           f"  uv run xivlore ask 'Who leads the Crystarium?' --chat-model xivlore-e4b")
 
