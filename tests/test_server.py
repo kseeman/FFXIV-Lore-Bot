@@ -71,6 +71,14 @@ def test_health_reports_the_index(client):
     assert body["embed_model"] == "embeddinggemma"
 
 
+def test_health_reports_a_chosen_chat_model(dist_dir, tmp_path):
+    build_index(dist_dir, tmp_path / "index", embed=fake_embed)
+    app = create_app(tmp_path / "index", dist_dir, chat=lambda m, temperature=None: "",
+                     embed=fake_embed, chat_model="xivlore-e4b")
+    body = TestClient(app).get("/health").json()
+    assert body["chat_model"] == "xivlore-e4b"
+
+
 def test_missing_index_fails_at_startup(tmp_path):
     with pytest.raises(FileNotFoundError):
         create_app(tmp_path / "nope", tmp_path)

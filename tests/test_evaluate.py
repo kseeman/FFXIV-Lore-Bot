@@ -107,7 +107,8 @@ def test_run_answers_at_temperature_zero(dist_dir, tmp_path, monkeypatch):
     monkeypatch.setattr("xivlore.rag.ollama.chat",
                         lambda messages, **opts: temperatures.append(opts) or "")
     run([Question("q", "Q?", "A.", ())], Index(tmp_path / "index"), embed=fake_embed)
-    assert temperatures == [{"temperature": 0}, {"temperature": 0}]
+    expected = {"model": "gemma4:12b-it-qat", "temperature": 0}
+    assert temperatures == [expected, expected]
 
 
 def test_summary_breaks_down_by_category():
