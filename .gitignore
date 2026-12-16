@@ -7,3 +7,9 @@ __pycache__/
 # and is published only to the private Hugging Face dataset, never to git.
 .cache/
 dist/
+
+# Personal demo-prep notes; quotes eval output, stays local.
+/DEMO-NOTES.md
+
+# Dropped by unsloth wherever training runs.
+unsloth_compiled_cache/
