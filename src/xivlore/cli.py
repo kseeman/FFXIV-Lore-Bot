@@ -40,6 +40,11 @@ def main(argv: list[str] | None = None) -> int:
     push.add_argument("repo_id", help="e.g. your-username/ffxiv-lore")
     push.add_argument("--out", type=Path, default=DEFAULT_OUT)
 
+    pull = commands.add_parser(
+        "pull", help="download a pushed build instead of rebuilding it")
+    pull.add_argument("repo_id", help="e.g. your-username/ffxiv-lore")
+    pull.add_argument("--out", type=Path, default=DEFAULT_OUT)
+
     index = commands.add_parser("index", help="embed a build for retrieval with Ollama")
     index.add_argument("--out", type=Path, default=DEFAULT_OUT)
     index.add_argument("--index", type=Path, default=DEFAULT_INDEX)
@@ -116,6 +121,13 @@ def main(argv: list[str] | None = None) -> int:
         except NotPrivateError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
+    elif args.command == "pull":
+        from xivlore.hub import pull as run_pull
+
+        manifest = run_pull(args.out, args.repo_id)
+        source = manifest["source"]
+        print(f"pulled {args.repo_id} into {args.out}/: ffxiv-datamining "
+              f"{source['commit'][:8]}, game {source['game_version'] or 'unknown'}")
     elif args.command == "index":
         from xivlore.rag.index import build_index
         from xivlore.rag.ollama import OllamaError
