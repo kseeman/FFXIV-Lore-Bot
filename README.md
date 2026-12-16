@@ -91,7 +91,9 @@ is committed, so it holds only questions and short answers, not quoted text.
 ## Serving answers (`xivlore serve`)
 
 `xivlore serve` puts the same pipeline behind an HTTP API, with interactive
-OpenAPI docs at `/docs`:
+OpenAPI docs at `/docs`. Running it as a boot-time service, and everything
+else about the production setup, is covered in
+[docs/deployment.md](docs/deployment.md):
 
 ```sh
 uv run xivlore serve                 # http://127.0.0.1:8000

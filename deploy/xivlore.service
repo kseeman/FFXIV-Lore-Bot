@@ -1,0 +1,22 @@
+# Serve xivlore as a systemd user service. Install (see docs/deployment.md):
+#
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/xivlore.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now xivlore
+#   loginctl enable-linger $USER     # keep it running while logged out
+#
+# Edit WorkingDirectory if the repository lives elsewhere.
+
+[Unit]
+Description=xivlore lore-answer API
+After=network.target
+
+[Service]
+WorkingDirectory=%h/Repos/FFXIV-Lore-Bot
+ExecStart=%h/.local/bin/uv run xivlore serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
