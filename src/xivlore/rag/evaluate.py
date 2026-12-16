@@ -4,13 +4,15 @@ Questions live in a JSON Lines file, one object per line:
 
     {"id": "...", "question": "...", "answer": "...",
      "must_mention": ["...", ["...", "..."]], "must_not_mention": ["..."],
-     "source_title": "... or [...]", "category": "..."}
+     "source_title": "... or [...]", "category": "...", "expansion": "..."}
 
 An answer passes if it mentions every ``must_mention`` entry and none of the
 optional ``must_not_mention`` words, ignoring case. An entry that is a list
 passes on any one of its alternatives. Where ``source_title`` names the quest
 or item the answer comes from (or a list of them), the run also checks whether
-retrieval found it. The optional ``category`` groups questions in the summary.
+retrieval found it. The optional ``category`` (what kind of source answers it)
+and ``expansion`` (whose content teaches the answer) each group pass rates in
+the summary, so a score change can be traced to a stratum.
 Keyword matching is crude, so the full answers are written to a report for
 reading through.
 
@@ -37,6 +39,7 @@ class Question:
     must_not_mention: tuple[str, ...] = ()
     source_titles: tuple[str, ...] = ()
     category: str | None = None
+    expansion: str | None = None
 
     def passes(self, text: str) -> bool:
         # Models often write the curly apostrophe; game names use the straight one.
@@ -80,6 +83,7 @@ def load_questions(path: Path) -> list[Question]:
                 must_not_mention=tuple(row.get("must_not_mention", ())),
                 source_titles=_strings(row.get("source_title", ())),
                 category=row.get("category"),
+                expansion=row.get("expansion"),
             ))
     return questions
 
@@ -140,12 +144,13 @@ def criteria(q: Question) -> str:
 
 
 def summary(results: list[Result]) -> str:
-    """Overall scores, then one line per category if questions have them."""
+    """Overall scores, then one line per category and per expansion where tagged."""
     lines = [_scores(results)]
-    categories = dict.fromkeys(r.question.category for r in results if r.question.category)
-    for category in categories:
-        group = [r for r in results if r.question.category == category]
-        lines.append(f"  {category}: {_scores(group)}")
+    for field in ("category", "expansion"):
+        tags = dict.fromkeys(t for r in results if (t := getattr(r.question, field)))
+        for tag in tags:
+            group = [r for r in results if getattr(r.question, field) == tag]
+            lines.append(f"  {tag}: {_scores(group)}")
     return "\n".join(lines)
 
 

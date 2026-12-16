@@ -72,7 +72,10 @@ search), or `hybrid` (both rankings merged, the default). The default model fits
 `xivlore eval` runs every question in `eval/questions.jsonl` with and without
 retrieval and writes the answers side by side to `.cache/eval/`. Each question
 has an expected answer, keywords a correct answer must mention (any of several
-alternatives can count), and optionally words that mark a wrong answer. The
+alternatives can count), and optionally words that mark a wrong answer. Each is
+also tagged with a category (main story, side content, descriptions, not in the
+game, multi-scene) and the expansion whose content answers it; the summary
+breaks pass rates down by both, so a score change can be traced to a stratum. The
 model answers at temperature 0, so repeated runs score the same. The index
 and reports quote game text, so both stay under `.cache/`. The questions file
 is committed, so it holds only questions and short answers, not quoted text.
