@@ -165,6 +165,17 @@ everything derived from the corpus. The script's final output is the
 command takes it via `--chat-model xivlore-e4b`, which is how the four-way
 eval (base/tuned × with/without retrieval) runs.
 
+## Memorization check (`xivlore recall`)
+
+After fine-tuning, `xivlore recall --chat-model <tuned>` quizzes the model
+bare — no retrieval, temperature 0, the same system prompt it trained with —
+on a seeded sample from each side of the `sft` split, and grades both sides
+the same way (a reply must echo half the reference answer's content words).
+Because the split is by passage, the gap between the trained-on and held-out
+pass rates measures what training actually pushed into the weights, as
+opposed to style it would reproduce anywhere. The full transcript lands under
+`.cache/eval/`.
+
 ## Tests
 
 ```sh
