@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from xivlore.cli import DEFAULT_INDEX, DEFAULT_OUT
@@ -67,6 +68,11 @@ def create_app(
         description="Final Fantasy XIV lore answers, grounded in game text.",
         version="0.1.0",
     )
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        # The interactive docs are the human landing page.
+        return RedirectResponse("/docs")
 
     @app.get("/health")
     def health() -> dict:
