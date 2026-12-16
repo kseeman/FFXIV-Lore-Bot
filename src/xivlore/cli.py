@@ -88,6 +88,16 @@ def main(argv: list[str] | None = None) -> int:
     sft.add_argument("--seed", type=int, default=0,
                      help="shuffle seed choosing which passages are held out")
 
+    recall = commands.add_parser(
+        "recall", help="measure trained-on vs held-out recall of a tuned model")
+    recall.add_argument("--sft", type=Path, default=DEFAULT_SFT)
+    recall.add_argument("--sample", type=positive_int, default=200,
+                        help="questions per side (default: 200)")
+    recall.add_argument("--seed", type=int, default=0)
+    recall.add_argument("--chat-model", default=CHAT_MODEL,
+                        help="the fine-tuned Ollama model to quiz")
+    recall.add_argument("--reports", type=Path, default=DEFAULT_REPORTS)
+
     evaluate = commands.add_parser("eval", help="score answers with and without retrieval")
     evaluate.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     evaluate.add_argument("-k", type=positive_int, default=8, help="passages to retrieve")
@@ -213,6 +223,31 @@ def main(argv: list[str] | None = None) -> int:
               f" {counts['holdout_chunks']:,} passages"
               f" ({counts['dropped']:,} vague pairs dropped)")
         print(f"wrote {args.sft}/train.jsonl and {args.sft}/holdout.jsonl")
+    elif args.command == "recall":
+        from datetime import datetime
+
+        from xivlore import recall as rc
+        from xivlore.rag import ollama
+        from xivlore.rag.ollama import OllamaError
+
+        def recall_progress(side: str, done: int, total: int) -> None:
+            print(f"\r{side} {done:,}/{total:,}", end="", file=sys.stderr, flush=True)
+
+        try:
+            results = rc.run(args.sft, sample=args.sample, seed=args.seed,
+                             chat=partial(ollama.chat, model=args.chat_model,
+                                          temperature=0),
+                             progress=recall_progress)
+        except (FileNotFoundError, OllamaError) as e:
+            print(f"\nerror: {e}", file=sys.stderr)
+            return 1
+        print("\n" + rc.summary(results))
+        # Reports quote game text, so they stay under .cache/ with the index.
+        args.reports.mkdir(parents=True, exist_ok=True)
+        model_slug = args.chat_model.replace("/", "-").replace(":", "-")
+        path = args.reports / f"{datetime.now():%Y%m%d-%H%M%S}-recall-{model_slug}.md"
+        path.write_text(rc.report(results))
+        print(f"wrote {path}")
     elif args.command == "eval":
         from datetime import datetime
 
