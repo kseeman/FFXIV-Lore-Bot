@@ -135,6 +135,26 @@ cannot see a held-out passage through a sibling pair) and lets eval results be
 split into trained-on versus held-out sources afterwards. Like the pairs, the
 files quote game text and stay under `.cache/`.
 
+## Fine-tuning (`train/`)
+
+`train/` holds a separate uv project that QLoRA-tunes Gemma 4 E4B on the
+formatted pairs — separate because unsloth runs on Python 3.13 at most, while
+xivlore itself is on 3.14. From the repository root:
+
+```sh
+uv run --project train train/qlora.py --max-steps 60   # smoke run first
+uv run --project train train/qlora.py                  # full epoch
+```
+
+The recipe is unsloth's Gemma 4 text setup: the instruct model in 4-bit (QLoRA
+fits in ~10 GB of VRAM), LoRA rank 16 on the language layers only, loss on the
+assistant turns only. The adapter and the GGUF export land under
+`.cache/train/` — they distill game text, so they stay out of git like
+everything derived from the corpus. The script's final output is the
+`ollama create` command that registers the tuned model; after that, every
+command takes it via `--chat-model xivlore-e4b`, which is how the four-way
+eval (base/tuned × with/without retrieval) runs.
+
 ## Tests
 
 ```sh

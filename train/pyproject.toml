@@ -1,0 +1,13 @@
+[project]
+name = "xivlore-train"
+version = "0.1.0"
+description = "QLoRA fine-tuning environment for the lore model"
+# Separate project on purpose: unsloth supports Python 3.13 at most, while
+# xivlore itself runs on 3.14. Training never imports xivlore, only the
+# formatted pairs under .cache/sft/.
+requires-python = "==3.13.*"
+dependencies = [
+    "unsloth>=2026.3",
+    # Gemma 4's vision/audio towers import timm at load even for text-only runs.
+    "timm>=1.0",
+]
