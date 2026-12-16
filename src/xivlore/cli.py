@@ -140,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{r.question.id:<30} no retrieval {'pass' if r.plain_pass else 'FAIL'}"
                   f"  with retrieval {'pass' if r.grounded_pass else 'FAIL'}")
         print(ev.summary(results))
+        if strata := ev.breakdown(results):
+            print(strata)
         # Reports quote game text, so they stay under .cache/ with the index.
         args.reports.mkdir(parents=True, exist_ok=True)
         path = args.reports / f"{datetime.now():%Y%m%d-%H%M%S}-{args.search}.md"
