@@ -173,17 +173,20 @@ xivlore itself is on 3.14. From the repository root:
 
 ```sh
 uv run --project train train/qlora.py --max-steps 60   # smoke run first
-uv run --project train train/qlora.py                  # full epoch
+uv run --project train train/qlora.py --mix .cache/sft/refusals.jsonl  # full epoch
 ```
 
 The recipe is unsloth's Gemma 4 text setup: the instruct model in 4-bit (QLoRA
 fits in ~10 GB of VRAM), LoRA rank 16 on the language layers only, loss on the
-assistant turns only. The adapter and the GGUF export land under
-`.cache/train/` — they distill game text, so they stay out of git like
-everything derived from the corpus. The script's final output is the
-`ollama create` command that registers the tuned model; after that, every
-command takes it via `--chat-model xivlore-e4b`, which is how the four-way
-eval (base/tuned × with/without retrieval) runs.
+assistant turns only, and the refusal pairs mixed in — without them the tuned
+model stops saying "the game text doesn't say" (see `xivlore refusals`). The
+adapter and the GGUF export land under `.cache/train/` — they distill game
+text, so they stay out of git like everything derived from the corpus. The
+script's final output is the `ollama create` command that registers the tuned
+model; after that, every command takes it via `--chat-model xivlore-e4b`,
+which is how base and tuned get compared with and without retrieval. Unload
+the model Ollama is holding (`ollama stop <model>`) before training: a
+resident model leaves too little VRAM and the load is refused.
 
 ## Memorization check (`xivlore recall`)
 
