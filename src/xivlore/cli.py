@@ -55,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("-k", type=positive_int, default=8, help="passages to retrieve")
     ask.add_argument("--no-rag", action="store_true", help="ask the model without retrieval")
     ask.add_argument("--search", choices=SEARCH_MODES, default=DEFAULT_SEARCH)
+    ask.add_argument("--rerank", action="store_true",
+                     help="cross-encode the candidates before answering")
     ask.add_argument("--show-context", action="store_true", help="print retrieved passages")
     ask.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ask.add_argument("--index", type=Path, default=DEFAULT_INDEX)
@@ -114,6 +116,8 @@ def main(argv: list[str] | None = None) -> int:
     evaluate.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
     evaluate.add_argument("-k", type=positive_int, default=8, help="passages to retrieve")
     evaluate.add_argument("--search", choices=SEARCH_MODES, default=DEFAULT_SEARCH)
+    evaluate.add_argument("--rerank", action="store_true",
+                          help="cross-encode the candidates before answering")
     evaluate.add_argument("--index", type=Path, default=DEFAULT_INDEX)
     evaluate.add_argument("--reports", type=Path, default=DEFAULT_REPORTS)
     evaluate.add_argument("--chat-model", default=CHAT_MODEL,
@@ -181,8 +185,14 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"warning: {args.out}/ or the embedding model changed since indexing;"
                       " run `xivlore index`", file=sys.stderr)
         try:
+            rerank = None
+            if args.rerank and index is not None:
+                from xivlore.rag.rerank import Reranker
+
+                rerank = Reranker().scores
             answer = run_ask(args.question, index, k=args.k, search=args.search,
-                             chat=partial(ollama.chat, model=args.chat_model))
+                             chat=partial(ollama.chat, model=args.chat_model),
+                             rerank=rerank)
         except OllamaError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
@@ -290,9 +300,14 @@ def main(argv: list[str] | None = None) -> int:
         from xivlore.rag.ollama import OllamaError
 
         try:
+            rerank = None
+            if args.rerank:
+                from xivlore.rag.rerank import Reranker
+
+                rerank = Reranker().scores
             index = Index(args.index)
             results = ev.run(ev.load_questions(args.questions), index, k=args.k,
-                             search=args.search,
+                             search=args.search, rerank=rerank,
                              chat=partial(ev.greedy_chat, model=args.chat_model))
         except (FileNotFoundError, OllamaError) as e:
             print(f"error: {e}", file=sys.stderr)
@@ -304,7 +319,8 @@ def main(argv: list[str] | None = None) -> int:
         # Reports quote game text, so they stay under .cache/ with the index.
         args.reports.mkdir(parents=True, exist_ok=True)
         model_slug = args.chat_model.replace("/", "-").replace(":", "-")
-        path = args.reports / f"{datetime.now():%Y%m%d-%H%M%S}-{args.search}-{model_slug}.md"
+        search_slug = f"{args.search}-rerank" if args.rerank else args.search
+        path = args.reports / f"{datetime.now():%Y%m%d-%H%M%S}-{search_slug}-{model_slug}.md"
         path.write_text(ev.report(results))
         print(f"wrote {path}")
     return 0

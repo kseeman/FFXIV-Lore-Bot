@@ -78,6 +78,7 @@
   </form>
   <div class="controls">
     <label><input type="checkbox" id="rag" checked> ground in game text</label>
+    <label><input type="checkbox" id="rerank"> rerank</label>
     <label>search <select id="search">
       <option>hybrid</option><option>vector</option><option>keyword</option>
     </select></label>
@@ -107,7 +108,8 @@ $('form').addEventListener('submit', async e => {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         question: $('q').value, rag,
-        search: $('search').value, temperature: +$('temp').value,
+        search: $('search').value, rerank: $('rerank').checked,
+        temperature: +$('temp').value,
       }),
     });
     if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);

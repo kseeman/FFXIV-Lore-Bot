@@ -88,6 +88,16 @@ model answers at temperature 0, so repeated runs score the same. The index
 and reports quote game text, so both stay under `.cache/`. The questions file
 is committed, so it holds only questions and short answers, not quoted text.
 
+### Reranking (`--rerank`)
+
+First-stage search scores question and passage separately, so it can sweep all
+71K passages but never reads them together. `--rerank` adds a second stage: the
+first stage nominates 50 candidates, a small cross-encoder (22M parameters,
+ONNX, on the CPU so the GPU stays with the chat model) reads each candidate
+*with* the question, and the best `k` by its scores go into the prompt. It
+costs well under a second and is available on `ask`, `eval`, and as a `rerank`
+flag on `POST /ask`. The model downloads once from Hugging Face on first use.
+
 ## Serving answers (`xivlore serve`)
 
 `xivlore serve` puts the same pipeline behind an HTTP API, with interactive

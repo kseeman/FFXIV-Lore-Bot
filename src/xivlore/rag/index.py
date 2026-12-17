@@ -28,6 +28,7 @@ import pyarrow.parquet as pq
 
 from xivlore.rag import DEFAULT_SEARCH, SEARCH_MODES, ollama
 from xivlore.rag.chunks import Chunk, chunk_corpus
+from xivlore.rag.rerank import RERANK_DEPTH, Rerank
 
 BATCH_SIZE = 64
 # Candidates taken from each ranking before fusing, and the usual RRF constant.
@@ -140,26 +141,35 @@ class Index:
         k: int = 8,
         embed: Embed = ollama.embed_and_unload,
         mode: str = DEFAULT_SEARCH,
+        rerank: Rerank | None = None,
     ) -> list[tuple[Chunk, float]]:
         """The top ``k`` passages with their scores, higher meaning closer.
 
         What a score means depends on ``mode``: cosine similarity, negated
-        BM25, or fused reciprocal rank.
+        BM25, or fused reciprocal rank. With ``rerank`` — a function scoring
+        passage texts against the question — the mode instead nominates
+        ``RERANK_DEPTH`` candidates, and the reranker's scores pick the ``k``.
         """
+        n = max(k, RERANK_DEPTH) if rerank else k
         if mode == "vector":
-            ranked = self._vector_ranking(question, k, embed)
+            ranked = self._vector_ranking(question, n, embed)
         elif mode == "keyword":
-            ranked = self._keyword_ranking(question, k)
+            ranked = self._keyword_ranking(question, n)
         elif mode == "hybrid":
             fused: dict[int, float] = {}
             for ranking in (self._vector_ranking(question, FUSION_DEPTH, embed),
                             self._keyword_ranking(question, FUSION_DEPTH)):
                 for rank, (i, _) in enumerate(ranking, 1):
                     fused[i] = fused.get(i, 0.0) + 1 / (RRF_K + rank)
-            ranked = sorted(fused.items(), key=lambda item: -item[1])[:k]
+            ranked = sorted(fused.items(), key=lambda item: -item[1])[:n]
         else:
             raise ValueError(f"unknown search mode {mode!r}; expected one of {SEARCH_MODES}")
-        return [(self.chunks[i], score) for i, score in ranked]
+        results = [(self.chunks[i], score) for i, score in ranked]
+        if rerank and results:
+            rescored = rerank(question, [chunk.text for chunk, _ in results])
+            order = sorted(range(len(results)), key=lambda i: -rescored[i])
+            results = [(results[i][0], rescored[i]) for i in order[:k]]
+        return results
 
     def _vector_ranking(self, question: str, n: int, embed: Embed) -> list[tuple[int, float]]:
         query = _normalise(np.asarray(embed([query_prompt(question)]), dtype=np.float32))[0]

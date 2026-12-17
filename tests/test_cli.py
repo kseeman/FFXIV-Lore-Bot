@@ -234,7 +234,7 @@ def test_eval_prints_rows_and_writes_the_report(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr("xivlore.rag.index.Index", lambda index_dir: "the-index")
     monkeypatch.setattr("xivlore.rag.evaluate.load_questions", lambda path: ["q"])
     monkeypatch.setattr("xivlore.rag.evaluate.run",
-                        lambda qs, index, k, search, chat: [result])
+                        lambda qs, index, k, search, rerank, chat: [result])
     monkeypatch.setattr("xivlore.rag.evaluate.summary",
                         lambda rs: "no retrieval 0/1, with retrieval 1/1")
     monkeypatch.setattr("xivlore.rag.evaluate.report", lambda rs: "# eval")
@@ -252,3 +252,38 @@ def test_eval_prints_rows_and_writes_the_report(monkeypatch, capsys, tmp_path):
 def test_eval_fails_cleanly_without_an_index(capsys, tmp_path):
     assert main(["eval", "--index", str(tmp_path / "missing")]) == 1
     assert "xivlore index" in capsys.readouterr().err
+
+
+class FakeReranker:
+    def __init__(self):
+        pass
+
+    def scores(self, question, texts):
+        return [0.0] * len(texts)
+
+
+def test_ask_with_rerank_builds_the_reranker(monkeypatch, capsys, tmp_path):
+    passed = {}
+    monkeypatch.setattr("xivlore.rag.rerank.Reranker", FakeReranker)
+    monkeypatch.setattr("xivlore.rag.index.Index", lambda index_dir: "the-index")
+
+    def fake_ask(q, index, *, rerank=None, **kw):
+        passed["rerank"] = rerank
+        return Answer("Grounded.")
+    monkeypatch.setattr("xivlore.rag.answer.ask", fake_ask)
+
+    assert main(["ask", "Who is Kupo?", "--rerank", "--out", str(tmp_path)]) == 0
+    assert callable(passed["rerank"])
+
+
+def test_eval_with_rerank_names_the_report_for_it(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("xivlore.rag.rerank.Reranker", FakeReranker)
+    monkeypatch.setattr("xivlore.rag.index.Index", lambda index_dir: "the-index")
+    monkeypatch.setattr("xivlore.rag.evaluate.load_questions", lambda path: [])
+    monkeypatch.setattr("xivlore.rag.evaluate.run",
+                        lambda qs, index, k, search, rerank, chat: [])
+    monkeypatch.setattr("xivlore.rag.evaluate.summary", lambda rs: "0/0")
+    monkeypatch.setattr("xivlore.rag.evaluate.report", lambda rs: "# eval")
+
+    assert main(["eval", "--rerank", "--reports", str(tmp_path)]) == 0
+    assert len(list(tmp_path.glob("*-hybrid-rerank-*.md"))) == 1
