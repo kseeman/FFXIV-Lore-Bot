@@ -145,6 +145,26 @@ cannot see a held-out passage through a sibling pair) and lets eval results be
 split into trained-on versus held-out sources afterwards. Like the pairs, the
 files quote game text and stay under `.cache/`.
 
+## Refusal pairs (`xivlore refusals`)
+
+Training only on confident answers teaches the model to always answer: the
+eval's "not in the game" refusals collapsed from 4/4 (base) to 0/4 after
+tuning. `xivlore refusals` writes the antidote — questions in the same
+register, about the corpus's own people and places, asking for trivia the
+game never states (a favourite food, a birthday, a pet's name), each answered
+with a refusal:
+
+```sh
+uv run xivlore refusals              # --limit 1000 --seed 1 by default
+```
+
+The generator model writes the questions one passage at a time, a keyword
+search against the index drops any question one passage can probably answer,
+and the refusal answers rotate through a pool of phrasings so the habit is
+learned rather than a sentence. The result lands in
+`.cache/sft/refusals.jsonl`, deliberately separate from `train.jsonl`: pass
+it to the trainer with `--mix`, and the recall split stays untouched.
+
 ## Fine-tuning (`train/`)
 
 `train/` holds a separate uv project that QLoRA-tunes Gemma 4 E4B on the

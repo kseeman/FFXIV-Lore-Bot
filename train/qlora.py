@@ -34,6 +34,9 @@ MAX_SEQ_LENGTH = 1024  # the pairs are short; the longest render well under this
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train", type=Path, default=Path(".cache/sft/train.jsonl"))
+    parser.add_argument("--mix", type=Path, action="append", default=[],
+                        help="extra chat-format JSONL mixed into training,"
+                             " e.g. .cache/sft/refusals.jsonl (repeatable)")
     parser.add_argument("--out", type=Path, default=Path(".cache/train"))
     parser.add_argument("--max-steps", type=int, default=0,
                         help="stop after this many optimizer steps (0: one epoch)")
@@ -66,7 +69,8 @@ def main() -> None:
     tokenizer = get_chat_template(tokenizer, chat_template="gemma-4")
 
     records = [json.loads(line)
-               for line in args.train.read_text(encoding="utf-8").splitlines()]
+               for path in [args.train, *args.mix]
+               for line in path.read_text(encoding="utf-8").splitlines()]
     texts = [
         tokenizer.apply_chat_template(
             record["messages"], tokenize=False, add_generation_prompt=False,

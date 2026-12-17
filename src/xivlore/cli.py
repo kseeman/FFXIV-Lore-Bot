@@ -15,6 +15,7 @@ DEFAULT_INDEX = Path(".cache/index")
 DEFAULT_QUESTIONS = Path("eval/questions.jsonl")
 DEFAULT_REPORTS = Path(".cache/eval")
 DEFAULT_PAIRS = Path(".cache/qa/pairs.jsonl")
+DEFAULT_REFUSALS = Path(".cache/qa/refusals.jsonl")
 DEFAULT_SFT = Path(".cache/sft")
 
 
@@ -87,6 +88,17 @@ def main(argv: list[str] | None = None) -> int:
                      help="fraction of passages held out of training (default: 0.1)")
     sft.add_argument("--seed", type=int, default=0,
                      help="shuffle seed choosing which passages are held out")
+
+    refusals = commands.add_parser(
+        "refusals", help="write refusal training pairs the game text cannot answer")
+    refusals.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    refusals.add_argument("--index", type=Path, default=DEFAULT_INDEX)
+    refusals.add_argument("--refusals", type=Path, default=DEFAULT_REFUSALS)
+    refusals.add_argument("--sft", type=Path, default=DEFAULT_SFT)
+    refusals.add_argument("--limit", type=positive_int, default=1000,
+                          help="passages to question (default: 1000)")
+    refusals.add_argument("--seed", type=int, default=1,
+                          help="shuffle seed choosing which passages are sampled")
 
     recall = commands.add_parser(
         "recall", help="measure trained-on vs held-out recall of a tuned model")
@@ -209,6 +221,28 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n{stats['passages']:,} passages: {stats['pairs']:,} pairs"
               f" ({stats['failures']:,} unparsed, {stats['skipped']:,} already done)")
         print(f"wrote {args.pairs}")
+    elif args.command == "refusals":
+        from xivlore import refusals as rf
+        from xivlore.rag.index import Index
+        from xivlore.rag.ollama import OllamaError
+
+        def refusals_progress(done: int, total: int) -> None:
+            print(f"\rpassages {done:,}/{total:,}", end="", file=sys.stderr, flush=True)
+
+        try:
+            vet = rf.corpus_answerable(Index(args.index))
+            stats = rf.generate(args.out, args.refusals, answerable=vet,
+                                limit=args.limit, seed=args.seed,
+                                progress=refusals_progress)
+            count = rf.format_refusals(args.refusals, args.sft / "refusals.jsonl")
+        except (FileNotFoundError, OllamaError) as e:
+            print(f"\nerror: {e}", file=sys.stderr)
+            return 1
+        print(f"\n{stats['passages']:,} passages: {stats['pairs']:,} refusal pairs"
+              f" ({stats['dropped']:,} likely answerable dropped,"
+              f" {stats['failures']:,} unparsed, {stats['skipped']:,} already done)")
+        print(f"wrote {args.refusals} and {args.sft}/refusals.jsonl"
+              f" ({count:,} training examples)")
     elif args.command == "sft":
         from xivlore.sft import format_pairs
 
