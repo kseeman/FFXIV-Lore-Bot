@@ -14,4 +14,4 @@ jobs:
         with:
           python-version-file: .python-version
       - run: uv sync --locked
-      - run: uv run pytest
+      - run: uv run pytest --cov=xivlore --cov-report=term-missing --cov-fail-under=90
