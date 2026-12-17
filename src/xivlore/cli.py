@@ -7,6 +7,7 @@ from pathlib import Path
 
 from xivlore.rag import DEFAULT_SEARCH, SEARCH_MODES
 from xivlore.rag.ollama import CHAT_MODEL
+from xivlore.rag.rerank import RERANK_MODEL
 from xivlore.sources.datamining import snapshot
 
 DEFAULT_CACHE = Path(".cache/ffxiv-datamining")
@@ -57,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--search", choices=SEARCH_MODES, default=DEFAULT_SEARCH)
     ask.add_argument("--rerank", action="store_true",
                      help="cross-encode the candidates before answering")
+    ask.add_argument("--rerank-model", default=RERANK_MODEL,
+                     help="HF repo of the ONNX cross-encoder")
     ask.add_argument("--show-context", action="store_true", help="print retrieved passages")
     ask.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ask.add_argument("--index", type=Path, default=DEFAULT_INDEX)
@@ -118,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     evaluate.add_argument("--search", choices=SEARCH_MODES, default=DEFAULT_SEARCH)
     evaluate.add_argument("--rerank", action="store_true",
                           help="cross-encode the candidates before answering")
+    evaluate.add_argument("--rerank-model", default=RERANK_MODEL,
+                          help="HF repo of the ONNX cross-encoder")
     evaluate.add_argument("--index", type=Path, default=DEFAULT_INDEX)
     evaluate.add_argument("--reports", type=Path, default=DEFAULT_REPORTS)
     evaluate.add_argument("--chat-model", default=CHAT_MODEL,
@@ -189,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.rerank and index is not None:
                 from xivlore.rag.rerank import Reranker
 
-                rerank = Reranker().scores
+                rerank = Reranker(args.rerank_model).scores
             answer = run_ask(args.question, index, k=args.k, search=args.search,
                              chat=partial(ollama.chat, model=args.chat_model),
                              rerank=rerank)
@@ -304,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.rerank:
                 from xivlore.rag.rerank import Reranker
 
-                rerank = Reranker().scores
+                rerank = Reranker(args.rerank_model).scores
             index = Index(args.index)
             results = ev.run(ev.load_questions(args.questions), index, k=args.k,
                              search=args.search, rerank=rerank,

@@ -255,7 +255,7 @@ def test_eval_fails_cleanly_without_an_index(capsys, tmp_path):
 
 
 class FakeReranker:
-    def __init__(self):
+    def __init__(self, model_id=None):
         pass
 
     def scores(self, question, texts):
