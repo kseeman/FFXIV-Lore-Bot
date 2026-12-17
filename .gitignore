@@ -13,3 +13,4 @@ dist/
 
 # Dropped by unsloth wherever training runs.
 unsloth_compiled_cache/
+.coverage
