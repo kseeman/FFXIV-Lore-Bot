@@ -82,7 +82,9 @@ as the chat model — on 16 GB of unified memory, prefer the E4B models and
 leave the 12B alone. A terminal `uv run xivlore serve` is all a demo needs;
 skip the systemd step (that's Linux-only).
 
-The fine-tuned model travels the same private-repo channel as the corpus:
+The fine-tuned model travels the same private-repo channel as the corpus.
+The repo holds the current best tune (trained with the refusal mix); earlier
+tunes stay in its git history:
 
 ```sh
 uv run hf download Vauldamir/xivlore-e4b --local-dir xivlore-e4b
