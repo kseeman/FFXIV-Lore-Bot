@@ -272,8 +272,11 @@ def test_ask_with_rerank_builds_the_reranker(monkeypatch, capsys, tmp_path):
         return Answer("Grounded.")
     monkeypatch.setattr("xivlore.rag.answer.ask", fake_ask)
 
-    assert main(["ask", "Who is Kupo?", "--rerank", "--out", str(tmp_path)]) == 0
-    assert callable(passed["rerank"])
+    assert main(["ask", "Who is Kupo?", "--out", str(tmp_path)]) == 0
+    assert callable(passed["rerank"])  # on by default (ADR 0010)
+
+    assert main(["ask", "Who is Kupo?", "--no-rerank", "--out", str(tmp_path)]) == 0
+    assert passed["rerank"] is None
 
 
 def test_eval_with_rerank_names_the_report_for_it(monkeypatch, capsys, tmp_path):

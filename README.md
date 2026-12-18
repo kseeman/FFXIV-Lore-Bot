@@ -129,19 +129,27 @@ model answers at temperature 0, so repeated runs score the same. The index
 and reports quote game text, so both stay under `.cache/`. The questions file
 is committed, so it holds only questions and short answers, not quoted text.
 
-### Reranking (`--rerank`)
+### Reranking (on by default)
 
 First-stage search scores question and passage separately, so it can sweep all
-71K passages but never reads them together. `--rerank` adds a second stage: the
+77K passages but never reads them together. Reranking adds a second stage: the
 first stage nominates 50 candidates, a cross-encoder (278M parameters, ONNX,
 on the CPU so the GPU stays with the chat model) reads each candidate *with*
 the question, and the best `k` by its scores go into the prompt. It costs
-about half a second and is available on `ask`, `eval`, and as a `rerank` flag
-on `POST /ask`; `--rerank-model` swaps the model. The default was chosen by
-the eval: jina-reranker-v2 scored 77/97 grounded against 75 without reranking,
-while an MS MARCO MiniLM scored 69 — a reranker is only as good as its fit to
-the corpus, so measure before trusting one. Models download once from Hugging
-Face on first use.
+about half a second and is on by default for `ask` and `POST /ask`
+(`--no-rerank` / `"rerank": false` turn it off); the eval keeps it an explicit
+`--rerank` so configurations stay comparable. `--rerank-model` swaps the model.
+
+Both the model and the default were chosen by measurement ([ADR
+0010](docs/adr/0010-rerank-by-default.md)): jina-reranker-v2 beat no-reranker
+at every corpus stage (84 vs 82 before digests, 86 vs 79 after, 86 vs 81 with
+arcs, of 117), while the textbook MS MARCO MiniLM scored *worse* than nothing
+(69 vs 75 of 97) — a reranker is only as good as its fit to the corpus, so
+measure before trusting one. When 6,000+ synthesized passages joined the
+index, plain hybrid got noisier while the reranker filtered them into the
+project's best scores. Models download once from Hugging Face on first use.
+The same pipeline with the stock 12B reader scores 94/117 — a slower
+"quality mode" one flag away: `--chat-model gemma4:12b-it-qat`.
 
 ## Serving answers (`xivlore serve`)
 

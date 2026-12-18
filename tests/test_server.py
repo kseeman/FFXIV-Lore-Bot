@@ -91,7 +91,7 @@ def test_missing_index_fails_at_startup(tmp_path):
         create_app(tmp_path / "nope", tmp_path)
 
 
-def test_ask_reranks_only_when_asked(dist_dir, tmp_path):
+def test_ask_reranks_by_default_and_stops_when_told(dist_dir, tmp_path):
     build_index(dist_dir, tmp_path / "index", embed=fake_embed)
     reranks = []
 
@@ -104,10 +104,10 @@ def test_ask_reranks_only_when_asked(dist_dir, tmp_path):
                      rerank=rerank)
     client = TestClient(app)
 
-    client.post("/ask", json={"question": "What is gil?", "k": 1})
-    assert reranks == []  # default stays first-stage only
-
-    body = client.post("/ask", json={"question": "What is gil?", "k": 1,
-                                     "rerank": True}).json()
-    assert reranks == [3]
+    body = client.post("/ask", json={"question": "What is gil?", "k": 1}).json()
+    assert reranks == [3]  # on by default (ADR 0010)
     assert len(body["sources"]) == 1
+
+    client.post("/ask", json={"question": "What is gil?", "k": 1,
+                              "rerank": False})
+    assert reranks == [3]  # opting out stays first-stage only

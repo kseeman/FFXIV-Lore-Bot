@@ -37,8 +37,8 @@ class AskRequest(BaseModel):
     # Must spell out SEARCH_MODES: Literal cannot unpack a tuple variable.
     search: Literal["vector", "keyword", "hybrid"] = DEFAULT_SEARCH
     rag: bool = Field(True, description="false asks the model alone, uncited")
-    rerank: bool = Field(False, description="cross-encode the candidates before"
-                                            " answering (slower, more precise)")
+    rerank: bool = Field(True, description="cross-encode the candidates before"
+                                           " answering (slower, more precise; ADR 0010)")
     temperature: float = Field(DEFAULT_TEMPERATURE, ge=0.0, le=2.0)
 
 
