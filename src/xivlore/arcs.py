@@ -108,6 +108,15 @@ def generate(
         for n, win in enumerate(todo, 1):
             digest = _digest_one(win["text"], chat, system=SYSTEM)
             invented = unsupported_names(digest, win["text"])
+            if invented:
+                # Arc digests synthesize harder than per-scene ones and trip
+                # the gate more (misspellings, coined compounds, names from
+                # world knowledge). One retry naming the offenders recovers
+                # most; what still fails is rejected as usual.
+                told = SYSTEM + ("\nThese words are banned; do not write them: "
+                                 + ", ".join(sorted(invented)) + ".")
+                digest = _digest_one(win["text"], chat, system=told)
+                invented = unsupported_names(digest, win["text"])
             record = {"chunk_id": win["id"], "genre": win["genre"],
                       "expansion": win["expansion"],
                       "source_id": win["source_ids"][0],

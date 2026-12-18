@@ -74,6 +74,20 @@ def test_generate_gates_and_resumes(arc_dist, tmp_path):
     assert record["invented"] == ["Zenos"]
 
 
+def test_generate_retries_once_naming_the_invented_words(arc_dist, tmp_path):
+    dist, digests = arc_dist
+    systems = []
+
+    def slips_then_recovers(messages):
+        systems.append(messages[0]["content"])
+        return "He met Zenos there." if len(systems) == 1 else "The hero Ardbert won."
+
+    arcs = tmp_path / "arcs.jsonl"
+    stats = generate(dist, digests, arcs, chat=slips_then_recovers)
+    assert stats["kept"] == 1 and stats["rejected"] == 0
+    assert "banned" in systems[1] and "Zenos" in systems[1]
+
+
 def test_write_config_adds_arcs_to_corpus_and_manifest(arc_dist, tmp_path):
     dist, digests = arc_dist
     arcs = tmp_path / "arcs.jsonl"
