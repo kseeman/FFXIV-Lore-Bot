@@ -58,6 +58,26 @@ here.
 Each source lives in `src/xivlore/sources/<name>/` and yields records for the
 build step (`src/xivlore/build.py`) to write as Parquet configs.
 
+## Lore digests (`xivlore digest`)
+
+Game text tells its story the way the game does — scattered across scenes. No
+single passage says "the five Warriors of Darkness were...", so no retrieval
+can find one, and enumeration questions fail. `xivlore digest` writes that
+missing passage for every transcript: the local model distills each quest into
+a few sentences of standalone prose naming the people, places, and outcomes,
+and the digests join the corpus as their own config (`dist/digests`), indexed
+beside the raw text and carried by `push`/`pull` like everything else.
+
+```sh
+uv run xivlore digest        # all 6,316 transcripts, resumable; then:
+uv run xivlore index
+```
+
+Model-written text entering the trusted corpus is a new hallucination surface,
+so every digest passes a faithfulness gate: any proper noun the source
+transcript never mentions rejects the digest (the names are recorded with it).
+Each digest's `source_id` traces it to the transcript it distills.
+
 ## Asking questions (`xivlore ask`)
 
 A retrieval prototype answers lore questions with a local model through
