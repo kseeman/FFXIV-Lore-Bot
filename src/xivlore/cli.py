@@ -58,8 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("-k", type=positive_int, default=8, help="passages to retrieve")
     ask.add_argument("--no-rag", action="store_true", help="ask the model without retrieval")
     ask.add_argument("--search", choices=SEARCH_MODES, default=DEFAULT_SEARCH)
-    ask.add_argument("--rerank", action="store_true",
-                     help="cross-encode the candidates before answering")
+    ask.add_argument("--rerank", default=True, action=argparse.BooleanOptionalAction,
+                     help="cross-encode the candidates before answering (ADR 0010)")
     ask.add_argument("--rerank-model", default=RERANK_MODEL,
                      help="HF repo of the ONNX cross-encoder")
     ask.add_argument("--show-context", action="store_true", help="print retrieved passages")

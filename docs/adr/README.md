@@ -17,3 +17,4 @@ record that supersedes the old one.
 | [0007](0007-qlora-on-gemma-4-e4b.md) | Fine-tune Gemma 4 E4B with QLoRA in a separate environment |
 | [0008](0008-fastapi-with-documented-sampling.md) | Serve over FastAPI with documented sampling, bound to localhost |
 | [0009](0009-local-first-target-platform.md) | The owner's machine is the target platform |
+| [0010](0010-rerank-by-default.md) | Rerank candidates by default, with an auditioned cross-encoder |
