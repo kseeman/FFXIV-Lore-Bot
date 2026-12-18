@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from xivlore.rag import DEFAULT_SEARCH, ollama
 from xivlore.rag.chunks import Chunk
 from xivlore.rag.index import Embed, Index
+from xivlore.rag.rerank import Rerank
 
 GROUNDED_SYSTEM = """\
 You answer questions about the lore of Final Fantasy XIV using only the numbered \
@@ -29,6 +30,7 @@ def ask(
     chat=ollama.chat,
     embed: Embed = ollama.embed_and_unload,
     search: str = DEFAULT_SEARCH,
+    rerank: Rerank | None = None,
 ) -> Answer:
     """Answer ``question`` from the top ``k`` passages, or from the model alone if no index."""
     if index is None:
@@ -36,7 +38,7 @@ def ask(
             {"role": "system", "content": PLAIN_SYSTEM},
             {"role": "user", "content": question},
         ]))
-    passages = index.search(question, k, embed=embed, mode=search)
+    passages = index.search(question, k, embed=embed, mode=search, rerank=rerank)
     excerpts = "\n\n".join(f"[{n}] {chunk.text}" for n, (chunk, _) in enumerate(passages, 1))
     text = chat([
         {"role": "system", "content": GROUNDED_SYSTEM},

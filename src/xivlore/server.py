@@ -25,6 +25,7 @@ from xivlore.cli import DEFAULT_INDEX, DEFAULT_OUT
 from xivlore.rag import DEFAULT_SEARCH, ollama
 from xivlore.rag.answer import ask
 from xivlore.rag.index import Embed, Index
+from xivlore.rag.rerank import Rerank
 
 DEFAULT_TEMPERATURE = 0.2
 
@@ -36,6 +37,8 @@ class AskRequest(BaseModel):
     # Must spell out SEARCH_MODES: Literal cannot unpack a tuple variable.
     search: Literal["vector", "keyword", "hybrid"] = DEFAULT_SEARCH
     rag: bool = Field(True, description="false asks the model alone, uncited")
+    rerank: bool = Field(False, description="cross-encode the candidates before"
+                                            " answering (slower, more precise)")
     temperature: float = Field(DEFAULT_TEMPERATURE, ge=0.0, le=2.0)
 
 
@@ -58,11 +61,21 @@ def create_app(
     chat=None,
     embed: Embed = ollama.embed_and_unload,
     chat_model: str = ollama.CHAT_MODEL,
+    rerank: Rerank | None = None,
 ) -> FastAPI:
     """The API over the index in ``index_dir``; raises if there is none."""
     if chat is None:
         chat = partial(ollama.chat, model=chat_model)
     index = Index(index_dir)
+    reranker = {"scores": rerank}
+
+    def reranking() -> Rerank:
+        # Built on first use: requests that never rerank never load the model.
+        if reranker["scores"] is None:
+            from xivlore.rag.rerank import Reranker
+
+            reranker["scores"] = Reranker().scores
+        return reranker["scores"]
     stale = (dist_dir / "manifest.json").exists() and index.is_stale(dist_dir)
     app = FastAPI(
         title="xivlore",
@@ -92,7 +105,8 @@ def create_app(
 
         try:
             answer = ask(body.question, index if body.rag else None, k=body.k,
-                         chat=sampled_chat, embed=embed, search=body.search)
+                         chat=sampled_chat, embed=embed, search=body.search,
+                         rerank=reranking() if body.rag and body.rerank else None)
         except ollama.OllamaError as e:
             raise HTTPException(status_code=503, detail=str(e)) from e
         return AskResponse(

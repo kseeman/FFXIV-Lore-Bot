@@ -87,3 +87,35 @@ def test_index_without_keywords_gets_one(index_dir):
     (index_dir / "keywords.sqlite").unlink()
     results = Index(index_dir).search("gil", k=1, mode="keyword")
     assert [c.title for c, _ in results] == ["Gil"]
+
+
+def test_rerank_rescores_and_picks_the_top_k(index_dir):
+    index = Index(index_dir)
+    seen = {}
+
+    def backwards(question, texts):
+        # Prefer whatever first-stage search liked least.
+        seen["texts"] = texts
+        return list(range(len(texts), 0, -1))[::-1]
+
+    plain = index.search("how much gil?", k=1, embed=fake_embed)
+    reranked = index.search("how much gil?", k=1, embed=fake_embed,
+                            rerank=backwards)
+
+    assert len(seen["texts"]) == 3  # the whole candidate pool was read
+    assert len(reranked) == 1
+    assert reranked[0][0].id != plain[0][0].id  # the reranker's choice won
+    assert reranked[0][1] == 3  # and carries the reranker's score
+
+
+def test_rerank_widens_the_candidate_pool(index_dir):
+    asked = []
+
+    def count(question, texts):
+        asked.append(len(texts))
+        return [0.0] * len(texts)
+
+    Index(index_dir).search("how much gil?", k=1, embed=fake_embed, rerank=count)
+    # Only 3 passages exist, but the request was for RERANK_DEPTH candidates:
+    # with a larger corpus the pool would be 50, not k.
+    assert asked == [3]

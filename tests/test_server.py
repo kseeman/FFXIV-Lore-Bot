@@ -89,3 +89,25 @@ def test_health_reports_a_chosen_chat_model(dist_dir, tmp_path):
 def test_missing_index_fails_at_startup(tmp_path):
     with pytest.raises(FileNotFoundError):
         create_app(tmp_path / "nope", tmp_path)
+
+
+def test_ask_reranks_only_when_asked(dist_dir, tmp_path):
+    build_index(dist_dir, tmp_path / "index", embed=fake_embed)
+    reranks = []
+
+    def rerank(question, texts):
+        reranks.append(len(texts))
+        return [float(n) for n in range(len(texts))]
+
+    app = create_app(tmp_path / "index", dist_dir, embed=fake_embed,
+                     chat=lambda messages, temperature=None: "Grounded. [1]",
+                     rerank=rerank)
+    client = TestClient(app)
+
+    client.post("/ask", json={"question": "What is gil?", "k": 1})
+    assert reranks == []  # default stays first-stage only
+
+    body = client.post("/ask", json={"question": "What is gil?", "k": 1,
+                                     "rerank": True}).json()
+    assert reranks == [3]
+    assert len(body["sources"]) == 1
