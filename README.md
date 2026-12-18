@@ -78,6 +78,27 @@ so every digest passes a faithfulness gate: any proper noun the source
 transcript never mentions rejects the digest (the names are recorded with it).
 Each digest's `source_id` traces it to the transcript it distills.
 
+## Arc digests (`xivlore arcs`)
+
+Per-transcript digests speak each scene's language: the digest naming all five
+Warriors of Darkness never says "Warriors of Darkness", because that one scene
+never does — questions use the story's meta-vocabulary, and the eval showed
+retrieval walking straight past the right digests. `xivlore arcs` writes one
+level up: the kept digests of a questline (the game's own `journal_genre`, in
+quest order) are handed back to the model sixteen quests at a time, and it
+states what the storyline as a whole established — groups named beside their
+members, outcomes in the words a question would use.
+
+```sh
+uv run xivlore arcs          # ~400 windows over the kept digests; then:
+uv run xivlore index
+```
+
+Faithfulness is transitive: an arc digest is gated against the digests it was
+written from, each of which was gated against its raw transcript, so no name
+reaches the corpus that the game text never states. Arc digests join the
+corpus as `dist/arcs` (category `arc`).
+
 ## Asking questions (`xivlore ask`)
 
 A retrieval prototype answers lore questions with a local model through
