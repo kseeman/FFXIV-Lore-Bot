@@ -27,15 +27,17 @@ class Chunk:
 
 def chunk_corpus(dist_dir: Path) -> list[Chunk]:
     """Every passage from the ``transcripts``, ``descriptions``, and (when the
-    corpus has been enriched by ``xivlore digest``) ``digests`` configs."""
+    corpus has been enriched by ``xivlore digest`` / ``xivlore arcs``) the
+    ``digests`` and ``arcs`` configs."""
     chunks = []
     for row in pq.read_table(dist_dir / "transcripts").to_pylist():
         chunks.extend(transcript_chunks(row))
     for row in pq.read_table(dist_dir / "descriptions").to_pylist():
         chunks.append(description_chunk(row))
-    if (dist_dir / "digests").exists():
-        for row in pq.read_table(dist_dir / "digests").to_pylist():
-            chunks.append(digest_chunk(row))
+    for config in ("digests", "arcs"):
+        if (dist_dir / config).exists():
+            for row in pq.read_table(dist_dir / config).to_pylist():
+                chunks.append(digest_chunk(row))
     return chunks
 
 
