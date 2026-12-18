@@ -96,7 +96,7 @@ def generate(
             "skipped": len(rows) - len(todo)}
 
 
-def _digest_one(text: str, chat: Chat) -> str:
+def _digest_one(text: str, chat: Chat, system: str = SYSTEM) -> str:
     """Digest one transcript, halving the input on context overflow.
 
     ``INPUT_CAP`` counts characters, not tokens, so a dense transcript can
@@ -108,7 +108,7 @@ def _digest_one(text: str, chat: Chat) -> str:
     for cap in (INPUT_CAP, INPUT_CAP // 2, INPUT_CAP // 4):
         try:
             return chat([
-                {"role": "system", "content": SYSTEM},
+                {"role": "system", "content": system},
                 {"role": "user", "content": text[:cap]},
             ]).strip()
         except ollama.OllamaError:
