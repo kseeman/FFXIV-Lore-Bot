@@ -43,7 +43,9 @@ at a time). Write standalone prose — never "this quest" or "the transcript" �
 and use only facts and names from the transcript. Reply with the digest text \
 alone."""
 
-# The transcript text handed to the model; p99 of transcripts fits whole.
+# The transcript text handed to the model; p99 of transcripts fits whole. A
+# character cap only approximates tokens, so a dense transcript can still
+# overflow the model's context: generate() retries those with a halved cap.
 INPUT_CAP = 28_000
 
 DIGEST_SCHEMA = pa.schema([
@@ -76,10 +78,7 @@ def generate(
     digests_path.parent.mkdir(parents=True, exist_ok=True)
     with digests_path.open("a", encoding="utf-8") as out:
         for n, row in enumerate(todo, 1):
-            digest = chat([
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": row["text"][:INPUT_CAP]},
-            ]).strip()
+            digest = _digest_one(row["text"], chat)
             invented = unsupported_names(digest, row["text"])
             record = {"chunk_id": row["id"], "title": row["title"],
                       "expansion": row["expansion"]}
@@ -95,6 +94,27 @@ def generate(
                 progress(n, len(todo))
     return {"transcripts": len(todo), "kept": kept, "rejected": rejected,
             "skipped": len(rows) - len(todo)}
+
+
+def _digest_one(text: str, chat: Chat) -> str:
+    """Digest one transcript, halving the input on context overflow.
+
+    ``INPUT_CAP`` counts characters, not tokens, so a dense transcript can
+    still overflow the model's context and fail the request. A shorter input
+    cures that, so each failure retries at half the cap; anything else — the
+    server down, the model missing — fails every cap the same way, and the
+    last attempt's error propagates and stops the run.
+    """
+    for cap in (INPUT_CAP, INPUT_CAP // 2, INPUT_CAP // 4):
+        try:
+            return chat([
+                {"role": "system", "content": SYSTEM},
+                {"role": "user", "content": text[:cap]},
+            ]).strip()
+        except ollama.OllamaError:
+            if cap == INPUT_CAP // 4:
+                raise
+    raise AssertionError("unreachable")
 
 
 def unsupported_names(digest: str, source: str) -> set[str]:
