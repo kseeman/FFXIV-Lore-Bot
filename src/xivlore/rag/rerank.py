@@ -7,8 +7,8 @@ attention across both, a single relevance score out. Far too slow for the whole
 corpus, cheap for the top of a candidate list; so the pipeline becomes
 retrieve ``RERANK_DEPTH`` candidates, cross-encode them, keep the best ``k``.
 
-The model is a 22M-parameter MS MARCO cross-encoder in ONNX, which scores 50
-pairs in well under a second on CPU — deliberately not the GPU, which belongs
+The model is a 278M-parameter cross-encoder in ONNX, which scores 50 pairs
+in under a second on CPU — deliberately not the GPU, which belongs
 to the chat model and the embedder. It downloads once from Hugging Face into
 the usual hub cache. Like the Ollama client, this module is a thin wrapper
 around an external model and is exercised by the eval rather than unit tests;
@@ -24,7 +24,10 @@ from huggingface_hub import snapshot_download
 # Scores passage texts against a question, higher meaning more relevant.
 Rerank = Callable[[str, list[str]], list[float]]
 
-RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
+# Chosen by the eval: jina v2 reached 77/97 grounded where MS MARCO MiniLM
+# scored 69 and no reranking 75 — web-search relevance alone does not
+# transfer to game text, but the stronger multilingual model earns its 0.6s.
+RERANK_MODEL = "jinaai/jina-reranker-v2-base-multilingual"
 # How many first-stage candidates the cross-encoder reads.
 RERANK_DEPTH = 50
 # Pairs per ONNX run: bounds padding waste and peak memory, not quality.
