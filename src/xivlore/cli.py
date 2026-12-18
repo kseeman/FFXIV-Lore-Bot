@@ -17,6 +17,7 @@ DEFAULT_QUESTIONS = Path("eval/questions.jsonl")
 DEFAULT_REPORTS = Path(".cache/eval")
 DEFAULT_PAIRS = Path(".cache/qa/pairs.jsonl")
 DEFAULT_REFUSALS = Path(".cache/qa/refusals.jsonl")
+DEFAULT_DIGESTS = Path(".cache/qa/digests.jsonl")
 DEFAULT_SFT = Path(".cache/sft")
 
 
@@ -84,6 +85,17 @@ def main(argv: list[str] | None = None) -> int:
                     help="write pairs for only this many passages (default: all)")
     qa.add_argument("--seed", type=int, default=0,
                     help="shuffle seed choosing which passages come first")
+
+    digest = commands.add_parser(
+        "digest", help="distill each transcript into a lore digest in the corpus")
+    digest.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    digest.add_argument("--digests", type=Path, default=DEFAULT_DIGESTS)
+    digest.add_argument("--limit", type=positive_int, default=0,
+                        help="digest only this many transcripts (default: all)")
+    digest.add_argument("--seed", type=int, default=0,
+                        help="shuffle seed choosing which transcripts come first")
+    digest.add_argument("--chat-model", default=CHAT_MODEL,
+                        help="Ollama model that writes the digests")
 
     sft = commands.add_parser(
         "sft", help="format qa pairs as chat-style fine-tuning data")
@@ -258,6 +270,29 @@ def main(argv: list[str] | None = None) -> int:
               f" {stats['failures']:,} unparsed, {stats['skipped']:,} already done)")
         print(f"wrote {args.refusals} and {args.sft}/refusals.jsonl"
               f" ({count:,} training examples)")
+    elif args.command == "digest":
+        from xivlore import digest as dg
+        from xivlore.rag import ollama
+        from xivlore.rag.ollama import OllamaError
+
+        def digest_progress(done: int, total: int) -> None:
+            print(f"\rtranscripts {done:,}/{total:,}", end="", file=sys.stderr,
+                  flush=True)
+
+        try:
+            stats = dg.generate(args.out, args.digests, limit=args.limit,
+                                seed=args.seed, progress=digest_progress,
+                                # Long transcripts need more room than chat's default.
+                                chat=partial(ollama.chat, model=args.chat_model,
+                                             num_ctx=8192))
+            count = dg.write_config(args.digests, args.out)
+        except (FileNotFoundError, OllamaError) as e:
+            print(f"\nerror: {e}", file=sys.stderr)
+            return 1
+        print(f"\n{stats['transcripts']:,} transcripts: {stats['kept']:,} digests kept"
+              f" ({stats['rejected']:,} rejected for invented names,"
+              f" {stats['skipped']:,} already done)")
+        print(f"wrote {args.out}/digests ({count:,} rows); run `xivlore index` to serve them")
     elif args.command == "sft":
         from xivlore.sft import format_pairs
 

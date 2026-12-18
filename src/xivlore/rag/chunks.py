@@ -26,12 +26,16 @@ class Chunk:
 
 
 def chunk_corpus(dist_dir: Path) -> list[Chunk]:
-    """Every passage from the ``transcripts`` and ``descriptions`` configs."""
+    """Every passage from the ``transcripts``, ``descriptions``, and (when the
+    corpus has been enriched by ``xivlore digest``) ``digests`` configs."""
     chunks = []
     for row in pq.read_table(dist_dir / "transcripts").to_pylist():
         chunks.extend(transcript_chunks(row))
     for row in pq.read_table(dist_dir / "descriptions").to_pylist():
         chunks.append(description_chunk(row))
+    if (dist_dir / "digests").exists():
+        for row in pq.read_table(dist_dir / "digests").to_pylist():
+            chunks.append(digest_chunk(row))
     return chunks
 
 
@@ -45,6 +49,17 @@ def transcript_chunks(row: dict) -> Iterator[Chunk]:
             title=row["title"],
             text=f"{head}\n\n{window}",
         )
+
+
+def digest_chunk(row: dict) -> Chunk:
+    # One passage per digest; source_id traces it to the transcript it distills.
+    return Chunk(
+        id=row["id"],
+        source_id=row["source_id"],
+        category=row["category"],
+        title=row["title"],
+        text=f"{row['title']}\n\n{row['text']}",
+    )
 
 
 def description_chunk(row: dict) -> Chunk:
