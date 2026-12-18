@@ -4,6 +4,7 @@ import pytest
 
 from xivlore.digest import generate, unsupported_names, write_config
 from xivlore.rag.chunks import chunk_corpus
+from xivlore.rag.ollama import OllamaError
 
 SOURCE = "The Darkest Night\n\nArdbert: We five have failed. Kupo nuts for all."
 
@@ -36,6 +37,27 @@ def test_generate_resumes_past_recorded_transcripts(dist_dir, tmp_path):
     generate(dist_dir, out, chat=lambda m: "Someone said hi.")
     stats = generate(dist_dir, out, chat=lambda m: pytest.fail("should not re-ask"))
     assert stats == {"transcripts": 0, "kept": 0, "rejected": 0, "skipped": 1}
+
+
+def test_generate_halves_the_input_on_context_overflow(dist_dir, tmp_path):
+    inputs = []
+
+    def overflowing(messages):
+        inputs.append(messages[1]["content"])
+        if len(inputs) < 3:
+            raise OllamaError("/api/chat: 400 the prompt is longer than...")
+        return "Someone said hi."
+
+    stats = generate(dist_dir, tmp_path / "digests.jsonl", chat=overflowing)
+    assert stats["kept"] == 1 and len(inputs) == 3
+
+
+def test_generate_raises_when_every_cap_fails(dist_dir, tmp_path):
+    def down(messages):
+        raise OllamaError("cannot reach Ollama")
+
+    with pytest.raises(OllamaError, match="cannot reach"):
+        generate(dist_dir, tmp_path / "digests.jsonl", chat=down)
 
 
 def test_write_config_adds_digests_to_corpus_and_manifest(dist_dir, tmp_path):
