@@ -2,8 +2,10 @@
 
 A Final Fantasy XIV lore chat model, starting with its training corpus.
 
-The decisions that shaped the system — what was chosen, what was considered,
-and what it cost — are recorded in [docs/adr/](docs/adr/README.md).
+The system at a glance — what the pieces are and how data flows between them —
+is mapped in [docs/architecture.md](docs/architecture.md). The decisions that
+shaped it — what was chosen, what was considered, and what it cost — are
+recorded in [docs/adr/](docs/adr/README.md).
 
 ## Corpus builder (`xivlore`)
 
